@@ -16,6 +16,7 @@
     { href: 'units.html', title: 'Table rows versus subfamilies' },
     { href: 'passenger.html', title: 'Read-through or own promoter' },
     { href: 'silencing.html', title: 'How cells keep repeats silent' },
+    { href: 'antigens.html', title: 'Antigens and chimeric RNA' },
     { href: 'checklist.html', title: 'Ten checks before reporting' }
   ];
   var here = location.pathname.split('/').pop() || 'index.html';

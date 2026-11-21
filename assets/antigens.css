@@ -1,0 +1,54 @@
+/* Repeat After Me: "Antigens and chimeric RNA" lesson. Builds on site.css, names.css and multimap.css. */
+:root { --woke: #D55E00; --pep: #0072B2; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --woke: #f07b2c; --pep: #4ca3dd; } }
+:root[data-theme="dark"] { --woke: #f07b2c; --pep: #4ca3dd; }
+
+.rctl { display: flex; flex-direction: column; gap: 10px; }
+.stepbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+.stepnav { display: inline-flex; gap: 6px; }
+.stepnav button:disabled { opacity: 0.4; cursor: default; }
+
+svg#routesvg, svg#pepsvg { display: block; max-width: 100%; }
+svg#routesvg text, svg#pepsvg text { font-family: var(--mono); font-size: 10.5px; fill: var(--ink-2); }
+svg#routesvg text.hd, svg#pepsvg text.hd { font-family: var(--display); font-weight: 700; font-size: 11px; fill: var(--ink); }
+svg#routesvg text.sub, svg#pepsvg text.sub { font-family: var(--display); font-size: 10px; fill: var(--muted); }
+svg#routesvg .dim { opacity: 0.25; }
+svg#routesvg .cur { opacity: 1; }
+svg#routesvg rect.focus { fill: none; stroke: var(--accent); stroke-width: 1.8; stroke-dasharray: 4 3; rx: 6px; }
+svg#routesvg line.dna { stroke: var(--ink-2); stroke-width: 2; }
+svg#routesvg path.rna { fill: none; stroke: var(--woke); stroke-width: 2.2; }
+svg#routesvg path.splice { fill: none; stroke: var(--woke); stroke-width: 1.6; stroke-dasharray: 3 2; }
+svg#routesvg path.arr { fill: none; stroke: var(--ink-2); stroke-width: 1.5; }
+svg#routesvg polygon.ah { fill: var(--ink-2); }
+svg#routesvg rect.ltr { fill: var(--LTR); }
+svg#routesvg rect.body { fill: var(--LTR); fill-opacity: 0.68; stroke: var(--LTR); stroke-width: 1; }
+svg#routesvg rect.line { fill: var(--LINE); fill-opacity: 0.78; }
+svg#routesvg rect.exon { fill: var(--pep); }
+svg#routesvg rect.prot { fill: var(--woke); fill-opacity: 0.85; }
+svg#routesvg rect.mhc { fill: var(--surface); stroke: var(--ink); stroke-width: 1.8; }
+svg#routesvg rect.peptag { fill: var(--LTR); }
+svg#routesvg circle.tcell { fill: var(--pep); fill-opacity: 0.16; stroke: var(--pep); stroke-width: 2; }
+
+.routeread { background: var(--surface); border: 1px solid var(--rule); border-left: 4px solid var(--LTR); border-radius: 6px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; max-width: 70ch; }
+.routeread[data-route="chimeric"] { border-left-color: var(--pep); }
+.routeread .stitle { font-family: var(--display); font-weight: 700; font-size: 1rem; color: var(--ink); }
+.routeread .sbody { font-size: 0.95rem; color: var(--ink); }
+.routeread .squote { font-size: 0.9rem; color: var(--ink-2); }
+.routeread .ssrc { color: var(--muted); }
+
+/* Griffin funnel */
+svg#pepsvg g.stage { cursor: pointer; }
+svg#pepsvg g.stage rect.hit { fill: transparent; }
+svg#pepsvg g.stage:hover rect.bar, svg#pepsvg g.stage.on rect.bar { stroke: var(--ink); stroke-width: 1.8; }
+svg#pepsvg rect.trk { fill: var(--rule); fill-opacity: 0.45; }
+svg#pepsvg rect.bar.b16 { fill: var(--LTR); }
+svg#pepsvg rect.bar.llc { fill: var(--pep); }
+svg#pepsvg rect.bar.both { fill: var(--woke); }
+svg#pepsvg text.val { font-weight: 600; fill: var(--ink); }
+
+.pepread { background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; max-width: 70ch; }
+.pepread .ptitle { font-family: var(--display); font-weight: 700; font-size: 0.96rem; }
+.pepread .pquote { font-size: 0.9rem; color: var(--ink-2); }
+ul.pbadges { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+ul.pbadges li { font-family: var(--mono); font-size: 0.8rem; border: 1px solid var(--rule); border-radius: 999px; padding: 2px 10px; background: var(--surface); }
+ul.pbadges li.mhc { border-color: var(--LTR); }
