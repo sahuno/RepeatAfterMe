@@ -1,19 +1,20 @@
 /* Repeat After Me: the four-class stage and linked 100-tile genome strip.
    One stage, four modes. Each mode animates how that class of repeat copies itself.
-   Vanilla JS, no dependencies. Needs classes.css and the markup from index.html.
-   The stage starts hidden with no class picked; the first tap on a class card (or coloured genome tile) opens it.
+   Supports full Play/Pause/Resume, bidirectional ← Step / Step →, clickable step pills, and instant tab/Reset cancellation.
    Test hooks: ?class=LTR&step=3&seed=1 renders that step with no animation; ?n=8 pre-runs eight actions;
    ?tools=1 (SINE) and ?today=1 (DNA) preset the switches; ?act=recombine with step runs the LTR Recombine scene.
-   window.RepeatStage exposes copy(), stepOnce(), recombine(), many(n), reset(), hide(), setMode(), setInstant(), setTools(), setToday(), setStripSpecies(), state(). */
+   window.RepeatStage exposes copy(), pause(), stepOnce(), stepBack(), goToStep(k), recombine(), many(n), reset(), hide(), setMode(), setInstant(), setTools(), setToday(), setStripSpecies(), state(). */
 (function () {
   'use strict';
   var NS = 'http://www.w3.org/2000/svg';
   var fig = document.getElementById('stage');
   if (!fig) return;
   var svg = fig.querySelector('.stage-svg');
+  var stepsBar = fig.querySelector('.stage-steps');
   var capEl = fig.querySelector('.stage-caption');
   var cntEl = fig.querySelector('.stage-count');
   var actBtn = fig.querySelector('.stage-act');
+  var prevBtn = fig.querySelector('.stage-prev');
   var stepBtn = fig.querySelector('.stage-step');
   var x10Btn = fig.querySelector('.stage-x10');
   var resetBtn = fig.querySelector('.stage-reset');
@@ -21,16 +22,16 @@
   var secWrap = fig.querySelector('.stage-secondary');
   var tabs = Array.prototype.slice.call(document.querySelectorAll('[data-stage-tab]'));
 
-  // Compact geometry in viewBox units (fits canvas + caption + controls inside one laptop screen)
-  var W = 800, H = 330, EH = 32, HOVER = 38, OUT_Y = 66;
-  var ROWS = [194, 268];
+  // Spacious 2-row geometry (90 px between DNA strands; fits canvas + controls inside one laptop screen)
+  var W = 800, H = 356, EH = 32, HOVER = 38, OUT_Y = 66;
+  var ROWS = [204, 294];
   var X0 = 60, X1 = 700, RAIL0 = 40, TURN_X = 720;
 
   var CLS = {
-    LINE: { w: 170, cap: 20, action: 'Copy', idle: 'This is a LINE. Press Copy or Step.' },
-    SINE: { w: 44, action: 'Copy', idle: 'This is a SINE (no LINE tools nearby yet). Press Copy or Step.' },
-    LTR: { w: 200, cap: 26, action: 'Copy', idle: 'This is an LTR element. Press Copy or Step.' },
-    DNA: { w: 140, action: 'Cut and paste', idle: 'This is an active DNA transposon. Press Cut and paste, or flip Today on.' }
+    LINE: { w: 170, minW: 44, cap: 22, action: 'Copy', idle: 'This is a LINE. Press Copy, or use Step → to walk through one step at a time.' },
+    SINE: { w: 46, minW: 46, action: 'Copy', idle: 'This is a SINE (no LINE tools nearby yet). Press Copy or Step →.' },
+    LTR: { w: 200, minW: 200, cap: 26, action: 'Copy', idle: 'This is an LTR element. Press Copy or Step →.' },
+    DNA: { w: 140, minW: 140, action: 'Cut and paste', idle: 'This is an active DNA transposon. Press Cut and paste, or flip Today on.' }
   };
 
   // UCSC RepeatMasker primary-chromosome shares (from site/data/mouse_summary.tsv & human_summary.tsv)
@@ -63,16 +64,41 @@
 
   function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   var q = new URLSearchParams(location.search);
-  var seed = Number(q.get('seed')) || Math.floor(Math.random() * 1e9);
-  var rnd = mulberry32(seed);
+  var seed = (Number(q.get('seed')) || Math.floor(Math.random() * 1e9)) | 0;
+  var rngState = seed;
+  function rnd() {
+    rngState = (rngState + 0x6D2B79F5) | 0;
+    var t = Math.imul(rngState ^ (rngState >>> 15), 1 | rngState);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+
   var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var instant = reduced, speed = 1, busy = false, runId = 0;
+  var instant = reduced, speed = 1, busy = false, playing = false, batching = false, runId = 0;
   var mode = 'LINE';
   var stateBy = {};
   var S = null;
-  var stepSession = null;
+  var session = null; // { kind: 'copy'|'recombine', base: cloned S, rng: int, step: 0..N, total: N, texts: [] }
   var stripSp = 'mouse';
   var hoverCls = null;
+  var scrollLockUntil = 0;
+  var lastMouse = { x: -1, y: -1 };
+  window.addEventListener('mousemove', function (ev) {
+    if (lastMouse.x !== ev.clientX || lastMouse.y !== ev.clientY) {
+      lastMouse.x = ev.clientX;
+      lastMouse.y = ev.clientY;
+      scrollLockUntil = 0;
+    }
+  }, { passive: true });
+
+  function cloneState(st) {
+    return {
+      items: st.items.map(function (i) { return { cls: i.cls, kind: i.kind, row: i.row, x: i.x, w: i.w }; }),
+      counts: JSON.parse(JSON.stringify(st.counts)),
+      toolsNearby: st.toolsNearby,
+      today: st.today
+    };
+  }
 
   function el(name, attrs, parent) {
     var e = document.createElementNS(NS, name), st = '';
@@ -90,13 +116,12 @@
   function lerp(a, b, p) { return a + (b - a) * p; }
   function ease(p) { return p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2; }
   function tween(ms, fn, rid) {
-    var myId = rid == null ? runId : rid;
     return new Promise(function (res) {
-      if (myId !== runId) { res(false); return; }
+      if (rid !== runId) { res(false); return; }
       if (instant) { fn(1); res(true); return; }
       var d = Math.max(1, ms / speed), t0 = performance.now();
       function step(now) {
-        if (myId !== runId) { res(false); return; }
+        if (rid !== runId) { res(false); return; }
         var p = Math.min(1, (now - t0) / d);
         fn(ease(p));
         if (p < 1) requestAnimationFrame(step); else res(true);
@@ -105,10 +130,9 @@
     });
   }
   function hold(ms, rid) {
-    var myId = rid == null ? runId : rid;
-    if (myId !== runId) return Promise.resolve(false);
+    if (rid !== runId) return Promise.resolve(false);
     return instant ? Promise.resolve(true) : new Promise(function (r) {
-      setTimeout(function () { r(myId === runId); }, ms / speed);
+      setTimeout(function () { r(rid === runId); }, ms / speed);
     });
   }
 
@@ -150,15 +174,12 @@
         tile.setAttribute('tabindex', '0');
         tile.setAttribute('role', 'button');
         tile.setAttribute('aria-label', G.label + ': ' + G.shares[k].desc + ' Open ' + k + ' animation');
-        tile.addEventListener('mouseenter', function () { hoverCls = k; syncStripHighlight(); });
+        tile.addEventListener('mouseenter', function () { if (performance.now() < scrollLockUntil) return; hoverCls = k; syncStripHighlight(); });
         tile.addEventListener('mouseleave', function () { hoverCls = null; syncStripHighlight(); });
         tile.addEventListener('focus', function () { hoverCls = k; syncStripHighlight(); });
         tile.addEventListener('blur', function () { hoverCls = null; syncStripHighlight(); });
-        tile.addEventListener('click', function () { open(k); });
-        tile.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); open(k); } });
-      } else {
-        tile.addEventListener('mouseenter', function () { hoverCls = 'other'; syncStripHighlight(); });
-        tile.addEventListener('mouseleave', function () { hoverCls = null; syncStripHighlight(); });
+        tile.addEventListener('click', function () { hoverCls = null; open(k); });
+        tile.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); hoverCls = null; open(k); } });
       }
       stripEl.appendChild(tile);
     });
@@ -169,33 +190,40 @@
   });
   tabs.forEach(function (t) {
     var k = t.getAttribute('data-stage-tab');
-    t.addEventListener('mouseenter', function () { hoverCls = k; syncStripHighlight(); });
+    t.addEventListener('mouseenter', function () { if (performance.now() < scrollLockUntil) return; hoverCls = k; syncStripHighlight(); });
     t.addEventListener('mouseleave', function () { hoverCls = null; syncStripHighlight(); });
   });
 
-  // ----- static scenery -----
+  // ----- static scenery (region labels on the right so they never crowd elements on the left) -----
   svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
   var gBack = el('g', {}, svg), gItems = el('g', {}, svg), gActors = el('g', {}, svg);
-  el('text', { x: 32, y: 32, 'class': 'region' }, gBack).textContent = 'outside';
-  el('rect', { x: 16, y: 132, width: 768, height: 186, rx: 20, 'class': 'nucleus' }, gBack);
-  el('text', { x: 32, y: 304, 'class': 'region' }, gBack).textContent = 'nucleus';
+  el('text', { x: 766, y: 32, 'text-anchor': 'end', 'class': 'region' }, gBack).textContent = 'cytoplasm (outside nucleus)';
+  el('rect', { x: 16, y: 132, width: 768, height: 210, rx: 20, 'class': 'nucleus' }, gBack);
+  el('text', { x: 766, y: 156, 'text-anchor': 'end', 'class': 'region' }, gBack).textContent = 'nucleus';
   ROWS.forEach(function (y) {
     el('line', { x1: RAIL0, y1: y - 8, x2: TURN_X, y2: y - 8, 'class': 'rail' }, gBack);
     el('line', { x1: RAIL0, y1: y + 8, x2: TURN_X, y2: y + 8, 'class': 'rail' }, gBack);
   });
-  el('path', { d: 'M' + TURN_X + ' ' + (ROWS[0] - 8) + ' A45 45 0 0 1 ' + TURN_X + ' ' + (ROWS[1] + 8), 'class': 'rail' }, gBack);
-  el('path', { d: 'M' + TURN_X + ' ' + (ROWS[0] + 8) + ' A29 29 0 0 1 ' + TURN_X + ' ' + (ROWS[1] - 8), 'class': 'rail' }, gBack);
+  el('path', { d: 'M' + TURN_X + ' ' + (ROWS[0] - 8) + ' A53 53 0 0 1 ' + TURN_X + ' ' + (ROWS[1] + 8), 'class': 'rail' }, gBack);
+  el('path', { d: 'M' + TURN_X + ' ' + (ROWS[0] + 8) + ' A37 37 0 0 1 ' + TURN_X + ' ' + (ROWS[1] - 8), 'class': 'rail' }, gBack);
 
-  // ----- elements on the DNA (labels sit BELOW elements so RNA above never crosses them) -----
+  // ----- elements on the DNA (labels sit BELOW elements with background halo so RNA above never crosses them) -----
   function label(g, x, t) { el('text', { x: x, y: EH + 16, 'text-anchor': 'middle', 'class': 'lbl' }, g).textContent = t; }
+  function wave(len) {
+    var d = 'M0 0';
+    for (var i = 6; i <= len; i += 6) d += ' L' + i + ' ' + (4.5 * Math.sin(i / 9)).toFixed(1);
+    if (len % 6) d += ' L' + len.toFixed(1) + ' ' + (4.5 * Math.sin(len / 9)).toFixed(1);
+    return d;
+  }
+
   function drawItem(it, parent) {
     var g = el('g', { 'class': 'item' }, parent), c = it.cls, w = it.w;
     if (c === 'LINE') {
-      el('rect', { x: 0, y: 0, width: w, height: EH, rx: 5, fill: 'var(--LINE)', opacity: it.kind === 'partner' ? 0.85 : 1 }, g);
+      el('rect', { x: 0, y: 0, width: w, height: EH, rx: 5, fill: 'var(--LINE)', opacity: it.kind === 'partner' ? 0.88 : 1 }, g);
       if (it.kind !== 'short') el('rect', { x: 0, y: 0, width: CLS.LINE.cap, height: EH, rx: 5, fill: 'var(--LINE-d)' }, g);
-      el('rect', { x: w - 9, y: 8, width: 5, height: EH - 16, rx: 2, fill: 'var(--surface)', opacity: 0.8 }, g);
-      if (it.kind === 'orig') { label(g, 14, 'head'); label(g, w - 10, 'tail'); }
-      else if (it.kind === 'partner') { label(g, w / 2, 'LINE nearby'); }
+      el('rect', { x: w - 9, y: 8, width: 5, height: EH - 16, rx: 2, fill: 'var(--surface)', opacity: 0.85 }, g);
+      if (it.kind === 'orig') { label(g, 16, 'head'); label(g, w - 10, 'tail'); }
+      else if (it.kind === 'partner') { label(g, w / 2, 'active LINE copy'); }
     } else if (c === 'SINE') {
       el('rect', { x: 0, y: 0, width: w, height: EH, rx: 5, fill: 'var(--SINE)' }, g);
       if (it.kind === 'orig') label(g, w / 2, 'short');
@@ -219,44 +247,109 @@
   }
   function place(g, x, row) { g.setAttribute('transform', 'translate(' + x + ' ' + (ROWS[row] - EH / 2) + ')'); }
 
-  function hasRoom(w, minX) {
-    var pad = 10;
+  // Cytoplasmic LINE machinery dock shown when SINE's "LINE tools nearby" is ON
+  function drawSineDock(hideTool) {
+    if (mode !== 'SINE' || !S || !S.toolsNearby) return;
+    var dg = el('g', { 'class': 'sine-dock', transform: 'translate(54 ' + OUT_Y + ')' }, gItems);
+    el('path', { d: wave(92), 'class': 'rna', stroke: 'var(--LINE)', opacity: 0.45 }, dg);
+    el('text', { x: 46, y: -14, 'text-anchor': 'middle', 'class': 'lbl', style: 'font-size:13.5px' }, dg).textContent = 'LINE RNA + tools';
+    if (!hideTool) {
+      el('rect', { x: 82, y: -9, width: 26, height: 18, rx: 6, 'class': 'tool', style: 'fill:var(--LINE);' }, dg);
+      el('path', { d: 'M95 9 l-5 10 l10 0 z', 'class': 'tool', style: 'fill:var(--LINE);' }, dg);
+    }
+  }
+
+  function maxFreeGap(minX) {
+    var pad = 10, best = 0;
     for (var r = 0; r < ROWS.length; r++) {
       var occ = S.items.filter(function (i) { return i.row === r; }).map(function (i) { return [i.x - pad, i.x + i.w + pad]; }).sort(function (a, b) { return a[0] - b[0]; });
       var cur = Math.max(X0, minX || X0);
       for (var k = 0; k < occ.length; k++) {
-        if (occ[k][0] - cur >= w) return true;
+        if (occ[k][0] - cur > best) best = occ[k][0] - cur;
         cur = Math.max(cur, occ[k][1]);
       }
-      if (X1 - cur >= w) return true;
+      if (X1 - cur > best) best = X1 - cur;
     }
-    return false;
+    return best;
   }
   function hasFullLTR() {
     return S.items.some(function (i) { return i.cls === 'LTR' && i.kind !== 'solo'; });
   }
   function canPrimaryAct() {
     if (!S) return true;
-    if (mode === 'LINE') return hasRoom(Math.round(CLS.LINE.w * 0.55), 30 + Math.round(CLS.LINE.w * 0.45));
-    if (mode === 'SINE') return !S.toolsNearby || hasRoom(CLS.SINE.w);
-    if (mode === 'LTR') return hasFullLTR() && hasRoom(CLS.LTR.w);
-    return S.today || hasRoom(CLS.DNA.w);
+    if (mode === 'LINE') return maxFreeGap(X0) >= CLS.LINE.minW;
+    if (mode === 'SINE') return !S.toolsNearby || maxFreeGap(X0) >= CLS.SINE.w;
+    if (mode === 'LTR') return hasFullLTR() && maxFreeGap(X0) >= CLS.LTR.w;
+    return S.today || maxFreeGap(X0) >= CLS.DNA.w;
   }
+
+  function renderStepPills() {
+    if (!stepsBar) return;
+    if (!session || batching) {
+      stepsBar.hidden = true;
+      stepsBar.textContent = '';
+      return;
+    }
+    stepsBar.hidden = false;
+    stepsBar.textContent = '';
+    var lab = document.createElement('span');
+    lab.className = 'slab';
+    lab.textContent = (session.kind === 'recombine' ? 'Recombine' : CLS[mode].action) + ' step';
+    stepsBar.appendChild(lab);
+    for (var k = 1; k <= session.total; k++) {
+      (function (stepNum) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = String(stepNum);
+        b.setAttribute('data-step-pill', String(stepNum));
+        b.setAttribute('aria-label', 'Go to step ' + stepNum + ' of ' + session.total);
+        if (stepNum === session.step) b.setAttribute('aria-current', 'step');
+        else if (stepNum < session.step) b.className = 'done';
+        b.addEventListener('click', function () { goToStep(stepNum); });
+        stepsBar.appendChild(b);
+      })(k);
+    }
+  }
+
   function updateButtons() {
     if (!S) return;
     var ok = canPrimaryAct();
-    actBtn.disabled = busy || !ok;
-    if (stepBtn) {
-      stepBtn.disabled = busy || (!stepSession && !ok);
-      stepBtn.textContent = stepSession ? 'Step (' + (stepSession.idx + 1) + '/' + stepSession.steps.length + ') →' : 'Step →';
+    var inSession = !!session && !batching;
+
+    if (playing && !batching) {
+      actBtn.textContent = 'Pause';
+      actBtn.disabled = false;
+    } else if (inSession && session.kind === 'copy') {
+      actBtn.textContent = 'Resume';
+      actBtn.disabled = busy;
+    } else {
+      actBtn.textContent = CLS[mode].action;
+      actBtn.disabled = batching || !ok;
     }
-    x10Btn.disabled = busy || !ok;
+
+    if (prevBtn) {
+      prevBtn.disabled = batching || !inSession || session.step < 1;
+    }
+    if (stepBtn) {
+      var canStepMore = inSession ? session.step < session.total : ok;
+      stepBtn.disabled = batching || !canStepMore;
+      stepBtn.textContent = (inSession && session.step < session.total)
+        ? 'Step (' + (session.step + 1) + '/' + session.total + ') →'
+        : 'Step →';
+    }
+    x10Btn.disabled = batching || !ok;
+
     var recBtn = secWrap.querySelector('[data-sec="recombine"]');
-    if (recBtn) recBtn.disabled = busy || !hasFullLTR();
+    if (recBtn) recBtn.disabled = batching || !hasFullLTR();
+
+    var stuck = !ok && !playing && !inSession;
+    resetBtn.classList.toggle('needs-reset', stuck);
+    renderStepPills();
   }
 
-  function render() {
+  function render(opts) {
     while (gItems.firstChild) gItems.removeChild(gItems.firstChild);
+    drawSineDock(opts && opts.hideSineDockTool);
     S.items.forEach(function (it) { place(drawItem(it, gItems), it.x, it.row); });
     countLine();
     updateButtons();
@@ -266,7 +359,9 @@
     if (mode === 'LINE') t = 'Copies: ' + c.copies + '. Full length: ' + c.full + '. Stopped early: ' + c.short + '.';
     else if (mode === 'SINE') t = 'Copies: ' + c.copies + '. Lost: ' + c.lost + '.';
     else if (mode === 'LTR') t = 'Copies: ' + c.copies + '. Solo LTRs: ' + c.solo + '.';
-    else t = (S.today ? 'Failed tries (today): ' + c.failed + '. ' : '') + 'Moves: ' + c.moves + '. Copies: 1.';
+    else t = S.today
+      ? 'Broken-cutter tries (today): ' + c.failed + '. Moves: 0. Fossil copies: 1.'
+      : 'Moves: ' + c.moves + '. Copies: 1.';
     cntEl.textContent = t;
   }
   function caption(t) { capEl.textContent = t; }
@@ -286,19 +381,13 @@
     return { row: o.row, x: Math.round(o.lo + rnd() * Math.min(o.hi - o.lo, 50)) };
   }
 
-  // ----- moving parts -----
-  function wave(len) {
-    var d = 'M0 0';
-    for (var i = 6; i <= len; i += 6) d += ' L' + i + ' ' + (4.5 * Math.sin(i / 9)).toFixed(1);
-    if (len % 6) d += ' L' + len.toFixed(1) + ' ' + (4.5 * Math.sin(len / 9)).toFixed(1);
-    return d;
-  }
-  function actor() {
+  // ----- moving parts (every helper threads rid so cancelled promises never touch live DOM) -----
+  function actor(rid) {
     var g = el('g', { 'class': 'actor' }, gActors);
     var A = {
       g: g, x: 0, y: 0,
       at: function (x, y) { A.x = x; A.y = y; g.setAttribute('transform', 'translate(' + x + ' ' + y + ')'); },
-      moveTo: function (x, y, ms) { var x0 = A.x, y0 = A.y; return tween(ms, function (p) { A.at(lerp(x0, x, p), lerp(y0, y, p)); }); },
+      moveTo: function (x, y, ms) { var x0 = A.x, y0 = A.y; return tween(ms, function (p) { A.at(lerp(x0, x, p), lerp(y0, y, p)); }, rid); },
       rna: function (cls, len) {
         var p = el('path', { 'class': 'rna', stroke: 'var(--' + cls + ')' }, g);
         var o = { el: p, len: 0, setLen: function (l) { o.len = l; p.setAttribute('d', wave(l)); } };
@@ -318,9 +407,10 @@
     };
     return A;
   }
-  function spark(x, y) {
+  function spark(x, y, rid) {
     var c = el('circle', { cx: x, cy: y, r: 2, 'class': 'spark' }, gActors);
-    return tween(420, function (p) { c.setAttribute('r', 2 + 18 * p); c.setAttribute('opacity', 1 - p); }).then(function () { c.parentNode && c.parentNode.removeChild(c); });
+    return tween(400, function (p) { c.setAttribute('r', 2 + 16 * p); c.setAttribute('opacity', 1 - p); }, rid)
+      .then(function (ok) { if (c.parentNode) c.parentNode.removeChild(c); return ok; });
   }
   function makeCutter(parent, cx, cy, broken) {
     var g = el('g', { opacity: 0, transform: 'translate(' + cx + ' ' + cy + ')' }, parent);
@@ -330,36 +420,44 @@
     if (broken) el('path', { d: 'M-3 -9 l4 6 l-5 4 l5 7', fill: 'none', stroke: 'var(--surface)', 'stroke-width': 2.5 }, g);
     return { g: g, l: l, r: r };
   }
-  function growCopy(site, w, colour, ms) {
-    var tmp = el('rect', { x: site.x + w, y: ROWS[site.row] - EH / 2, width: 0, height: EH, rx: 5, fill: colour }, gItems);
-    return tween(ms, function (p) { tmp.setAttribute('x', site.x + w - w * p); tmp.setAttribute('width', w * p); });
+  function growCopy(site, w, colour, ms, rid) {
+    var tmp = el('rect', { x: site.x + w, y: ROWS[site.row] - EH / 2, width: 0, height: EH, rx: 5, fill: colour }, gActors);
+    return tween(ms, function (p) { tmp.setAttribute('x', site.x + w - w * p); tmp.setAttribute('width', w * p); }, rid);
   }
-  function nick(x, row, below) {
+  function nick(x, row, below, rid) {
     var y = ROWS[row] + (below ? 8 : -8);
-    return spark(x, y).then(function (ok) { if (ok !== false) el('rect', { x: x - 3, y: y - 2, width: 6, height: 4, fill: 'var(--bg)' }, gItems); });
+    return spark(x, y, rid).then(function (ok) {
+      if (ok !== false && rid === runId) el('rect', { x: x - 3, y: y - 2, width: 6, height: 4, fill: 'var(--bg)' }, gActors);
+      return ok;
+    });
   }
   function blocked(text) { var s = [{ text: text, run: function () { updateButtons(); return Promise.resolve(); } }]; s.blocked = true; return s; }
-  var NO_ROOM = 'No room left. Press Reset to start again.';
+  var NO_ROOM = 'No room left on the DNA track. Press Reset to start again.';
 
   // ----- scenes -----
-  function sceneLINE() {
+  function sceneLINE(rid) {
     var src = S.items.filter(function (i) { return i.kind === 'orig'; })[0];
-    var f = rnd() < 0.22 ? 1 : 0.1 + 0.45 * rnd();
-    var w = Math.round(CLS.LINE.w * f);
-    var site = findSite(w, 30 + CLS.LINE.w - w);
+    var bestGap = maxFreeGap(X0);
+    if (bestGap < CLS.LINE.minW) return blocked(NO_ROOM);
+    var f = rnd() < 0.22 ? 1 : 0.26 + 0.45 * rnd();
+    var w = Math.min(Math.round(CLS.LINE.w * f), bestGap);
+    var isFull = w >= CLS.LINE.w;
+    var site = findSite(w, X0);
+    if (!site) site = findSite(CLS.LINE.minW, X0);
     if (!site) return blocked(NO_ROOM);
-    var A = actor(), rna, tools, sx = src.x, sy = ROWS[src.row], hov = ROWS[site.row] - EH / 2 - HOVER;
-    var rid = runId;
+    w = Math.min(w, X1 - site.x);
+    isFull = w >= CLS.LINE.w;
+    var A = actor(rid), rna, tools, sx = src.x, sy = ROWS[src.row], hov = ROWS[site.row] - EH / 2 - HOVER;
     return [
-      { text: 'The cell reads the element into an RNA copy.', run: function () { A.at(sx, sy - EH / 2 - 12); rna = A.rna('LINE', 0); return tween(800, function (p) { rna.setLen(src.w * p); }, rid); } },
-      { text: 'The RNA copy leaves the nucleus.', run: function () { return A.moveTo(sx + 40, OUT_Y, 800); } },
-      { text: 'It makes its own tools, and they grab on.', run: function () { tools = A.tools(src.w); return tween(650, function (p) { tools.appear(p); }, rid); } },
-      { text: 'They carry it back in and pick a spot.', run: function () { return A.moveTo(site.x + w - src.w, hov, 900); } },
-      { text: 'The tool nicks one strand of the DNA.', run: function () { return nick(site.x + w, site.row, true); } },
-      { text: 'Starting at the nick, it writes the copy from the tail end, backwards.', run: function () { return growCopy(site, w, 'var(--LINE)', 1000); } },
-      { text: 'Then it cuts the other strand, a little further along.', run: function () { return nick(site.x + w - 14, site.row, false).then(function () { return hold(250, rid); }); } },
-      { text: f >= 1 ? 'Full length, head and all. A copy like this can copy itself again.' : 'This copy stopped early. With no head, it cannot copy itself.',
-        run: function () { return tween(450, function (p) { A.fade(1 - p); }, rid).then(function (ok) { if (ok === false) return; A.remove(); S.items.push({ cls: 'LINE', kind: f >= 1 ? 'full' : 'short', row: site.row, x: site.x, w: w }); S.counts.copies++; if (f >= 1) S.counts.full++; else S.counts.short++; render(); }); } }
+      { text: 'The cell reads the LINE into an RNA copy.', run: function () { A.at(sx, sy - EH / 2 - 14); rna = A.rna('LINE', 0); return tween(750, function (p) { rna.setLen(src.w * p); }, rid); } },
+      { text: 'The RNA copy leaves the nucleus into the cytoplasm.', run: function () { return A.moveTo(sx + 40, OUT_Y, 750); } },
+      { text: 'It translates its own proteins (ORF1p and ORF2p), and they grab on.', run: function () { tools = A.tools(src.w); return tween(600, function (p) { tools.appear(p); }, rid); } },
+      { text: 'They carry the RNA back into the nucleus and pick a target spot.', run: function () { return A.moveTo(Math.max(24, site.x + w - src.w), hov, 850); } },
+      { text: 'ORF2p nicks one strand of the host DNA.', run: function () { return nick(site.x + w, site.row, true, rid); } },
+      { text: 'Starting at the nick, it reverse-transcribes the copy from the tail end, backwards.', run: function () { return growCopy(site, w, 'var(--LINE)', 950, rid); } },
+      { text: 'Then it cuts the second strand a few bases further along.', run: function () { return nick(site.x + Math.max(6, w - 14), site.row, false, rid).then(function () { return hold(220, rid); }); } },
+      { text: isFull ? 'Full length, head and all. A copy like this can copy itself again.' : 'Stopped early (5′ truncated): with no head promoter, this copy cannot copy again.',
+        run: function () { return tween(420, function (p) { A.fade(1 - p); }, rid).then(function (ok) { if (ok === false || rid !== runId) return; A.remove(); S.items.push({ cls: 'LINE', kind: isFull ? 'full' : 'short', row: site.row, x: site.x, w: w }); S.counts.copies++; if (isFull) S.counts.full++; else S.counts.short++; render(); }); } }
     ];
   }
 
@@ -371,149 +469,158 @@
     }
   }
 
-  function sceneSINE() {
+  function sceneSINE(rid) {
     var src = S.items.filter(function (i) { return i.kind === 'orig'; })[0], w = CLS.SINE.w;
-    var partner = S.items.filter(function (i) { return i.kind === 'partner'; })[0];
-    var site = S.toolsNearby ? findSite(w) : null;
+    var site = S.toolsNearby ? findSite(w, X0) : null;
     if (S.toolsNearby && !site) return blocked(NO_ROOM);
-    var A = actor(), rna, tools, sx = src.x, sy = ROWS[src.row], rid = runId;
+    var A = actor(rid), rna, tools, sx = src.x, sy = ROWS[src.row];
     var steps = [
-      { text: 'The cell reads it into an RNA copy.', run: function () { A.at(sx, sy - EH / 2 - 12); rna = A.rna('SINE', 0); return tween(550, function (p) { rna.setLen(w * p); }, rid); } },
-      { text: 'The RNA leaves the nucleus.', run: function () { return A.moveTo(sx + 60, OUT_Y, 800); } }
+      { text: 'The cell reads the short SINE into an RNA copy.', run: function () { A.at(sx, sy - EH / 2 - 14); rna = A.rna('SINE', 0); return tween(520, function (p) { rna.setLen(w * p); }, rid); } },
+      { text: 'The SINE RNA leaves the nucleus into the cytoplasm.', run: function () { return A.moveTo(260, OUT_Y, 750); } }
     ];
     if (!S.toolsNearby) {
-      steps.push({ text: 'It has no tools of its own.', run: function () { return hold(600, rid); } });
-      steps.push({ text: 'Nothing happens. The copy is lost. Switch on LINE tools nearby and try again.', run: function () { return tween(800, function (p) { A.fade(1 - p); }, rid).then(function (ok) { if (ok === false) return; A.remove(); S.counts.lost++; render(); }); } });
+      steps.push({ text: 'A SINE encodes no protein tools of its own.', run: function () { return hold(550, rid); } });
+      steps.push({ text: 'Nothing happens — the RNA degrades. Flip on "LINE tools nearby" and try again.', run: function () { return tween(750, function (p) { A.fade(1 - p); }, rid).then(function (ok) { if (ok === false || rid !== runId) return; A.remove(); S.counts.lost++; render(); }); } });
       return steps;
     }
     var hov = ROWS[site.row] - EH / 2 - HOVER;
-    var px = partner ? (partner.x + partner.w - 30) - (sx + 60) : -120;
-    var py = partner ? (ROWS[partner.row] - EH / 2) - OUT_Y : 120;
-    steps.push({ text: "It borrows tools made by the LINE copy nearby.", run: function () { tools = A.tools(w, { beads: false, fill: 'var(--LINE)' }); tools.appear(1); return tween(850, function (p) { tools.at(lerp(px, 0, p), lerp(py, 0, p)); }, rid); } });
-    steps.push({ text: 'They carry it back in and pick a spot.', run: function () { return A.moveTo(site.x, hov, 850); } });
-    steps.push({ text: 'The tool nicks one strand of the DNA.', run: function () { return nick(site.x + w, site.row, true); } });
-    steps.push({ text: 'Short, so the copy is written quickly.', run: function () { return growCopy(site, w, 'var(--SINE)', 450); } });
-    steps.push({ text: 'Then it cuts the other strand, a little further along.', run: function () { return nick(site.x + w - 14, site.row, false).then(function () { return hold(250, rid); }); } });
-    steps.push({ text: 'A new short copy.', run: function () { return tween(380, function (p) { A.fade(1 - p); }, rid).then(function (ok) { if (ok === false) return; A.remove(); S.items.push({ cls: 'SINE', kind: 'sine', row: site.row, x: site.x, w: w }); S.counts.copies++; render(); }); } });
+    // Dock tool starts at (54 + 82, OUT_Y) = (136, OUT_Y); SINE RNA tail is at (260 + w - 8, OUT_Y)
+    var dx = 136 - (260 + w - 8);
+    steps.push({ text: "Outside the nucleus, SINE RNA borrows LINE's waiting protein tool.", run: function () {
+      render({ hideSineDockTool: true });
+      tools = A.tools(w, { beads: false, fill: 'var(--LINE)' });
+      tools.appear(1);
+      return tween(800, function (p) { tools.at(lerp(dx, 0, p), 0); }, rid);
+    } });
+    steps.push({ text: 'The borrowed LINE tool carries SINE RNA into the nucleus and picks a spot.', run: function () { return A.moveTo(site.x, hov, 800); } });
+    steps.push({ text: 'The LINE tool nicks one strand of the host DNA.', run: function () { return nick(site.x + w, site.row, true, rid); } });
+    steps.push({ text: 'Because SINEs are short, the whole copy is written quickly.', run: function () { return growCopy(site, w, 'var(--SINE)', 450, rid); } });
+    steps.push({ text: 'Then it cuts the second strand a little further along.', run: function () { return nick(site.x + w - 14, site.row, false, rid).then(function () { return hold(220, rid); }); } });
+    steps.push({ text: 'A new full-length SINE copy is inserted.', run: function () { return tween(360, function (p) { A.fade(1 - p); }, rid).then(function (ok) { if (ok === false || rid !== runId) return; A.remove(); S.items.push({ cls: 'SINE', kind: 'sine', row: site.row, x: site.x, w: w }); S.counts.copies++; render(); }); } });
     return steps;
   }
 
-  function sceneLTR() {
+  function sceneLTR(rid) {
     var src = null;
     for (var i = S.items.length - 1; i >= 0; i--) if (S.items[i].cls === 'LTR' && S.items[i].kind !== 'solo') { src = S.items[i]; break; }
     if (!src) return blocked('Only solo LTRs are left, and a solo LTR has no body to copy. Press Reset to start again.');
     var w = CLS.LTR.w, cap = CLS.LTR.cap;
-    var site = findSite(w);
+    var site = findSite(w, X0);
     if (!site) return blocked(NO_ROOM);
-    var A = actor(), rna, bubble, bar, integ, sx = src.x, sy = ROWS[src.row], hov = ROWS[site.row] - EH / 2 - HOVER, rid = runId;
+    var A = actor(rid), rna, bubble, bar, integ, sx = src.x, sy = ROWS[src.row], hov = ROWS[site.row] - EH / 2 - HOVER;
     return [
-      { text: 'The left end starts the reading.', run: function () { A.at(sx, sy - EH / 2 - 12); rna = A.rna('LTR', 0); return tween(800, function (p) { rna.setLen(w * p); }, rid); } },
-      { text: 'The RNA leaves the nucleus.', run: function () { return A.moveTo(sx + 20, OUT_Y, 800); } },
-      { text: 'Packed into a virus-like particle, the RNA is turned back into DNA, with an end on each side.', run: function () {
+      { text: 'The left LTR promoter starts reading the element into RNA.', run: function () { A.at(sx, sy - EH / 2 - 14); rna = A.rna('LTR', 0); return tween(750, function (p) { rna.setLen(w * p); }, rid); } },
+      { text: 'The RNA leaves the nucleus into the cytoplasm.', run: function () { return A.moveTo(sx + 20, OUT_Y, 750); } },
+      { text: 'Inside a virus-like particle, reverse transcriptase turns the RNA into DNA with two matching LTR ends.', run: function () {
         bubble = el('ellipse', { cx: w / 2, cy: 0, rx: 0, ry: 0, 'class': 'bubble', stroke: 'var(--LTR)' }, A.g);
-        return tween(550, function (p) { bubble.setAttribute('rx', 120 * p); bubble.setAttribute('ry', 36 * p); }, rid).then(function (ok) {
-          if (ok === false) return false;
+        return tween(500, function (p) { bubble.setAttribute('rx', 120 * p); bubble.setAttribute('ry', 36 * p); }, rid).then(function (ok) {
+          if (ok === false || rid !== runId) return false;
           bar = el('g', { opacity: 0 }, A.g);
           el('rect', { x: 0, y: -7, width: w, height: 14, rx: 4, fill: 'var(--LTR)', opacity: 0.55 }, bar);
           el('rect', { x: 0, y: -7, width: cap, height: 14, rx: 4, fill: 'var(--LTR-d)' }, bar);
           el('rect', { x: w - cap, y: -7, width: cap, height: 14, rx: 4, fill: 'var(--LTR-d)' }, bar);
-          return tween(650, function (p) { rna.el.setAttribute('opacity', 1 - p); bar.setAttribute('opacity', p); }, rid);
+          return tween(600, function (p) { rna.el.setAttribute('opacity', 1 - p); bar.setAttribute('opacity', p); }, rid);
         });
       } },
-      { text: 'The particle comes back in and opens.', run: function () {
-        return A.moveTo(site.x, hov, 900).then(function (ok) { if (ok === false) return false; return tween(350, function (p) { bubble.setAttribute('opacity', 1 - p); }, rid); });
+      { text: 'The particle enters the nucleus and uncoats.', run: function () {
+        return A.moveTo(site.x, hov, 850).then(function (ok) { if (ok === false || rid !== runId) return false; return tween(320, function (p) { bubble.setAttribute('opacity', 1 - p); }, rid); });
       } },
-      { text: 'Its own cutter, integrase, cuts both strands, one a little further along than the other.', run: function () {
+      { text: 'Integrase makes a staggered cut across both strands of host DNA.', run: function () {
         var y = ROWS[site.row], drop = y - 16 - hov, xc = site.x + 6;
         integ = el('g', { opacity: 0, transform: 'translate(6 12)' }, A.g);
         el('rect', { x: -12, y: -8, width: 24, height: 8, rx: 3, 'class': 'tool' }, integ);
         el('path', { d: 'M-7 0 l0 8', stroke: 'currentColor', 'stroke-width': 3, 'stroke-linecap': 'round' }, integ);
         el('path', { d: 'M7 0 l0 24', stroke: 'currentColor', 'stroke-width': 3, 'stroke-linecap': 'round' }, integ);
-        return tween(650, function (p) { integ.setAttribute('opacity', p); integ.setAttribute('transform', 'translate(6 ' + lerp(12, drop, p) + ')'); }, rid)
-          .then(function (ok) { if (ok === false) return false; return Promise.all([spark(xc - 7, y - 8), spark(xc + 7, y + 8)]); })
+        return tween(600, function (p) { integ.setAttribute('opacity', p); integ.setAttribute('transform', 'translate(6 ' + lerp(12, drop, p) + ')'); }, rid)
+          .then(function (ok) { if (ok === false || rid !== runId) return false; return Promise.all([spark(xc - 7, y - 8, rid), spark(xc + 7, y + 8, rid)]); })
           .then(function (ok) {
-            if (ok === false) return false;
-            el('rect', { x: xc - 10, y: y - 10, width: 6, height: 4, fill: 'var(--bg)' }, gItems);
-            el('rect', { x: xc + 4, y: y + 6, width: 6, height: 4, fill: 'var(--bg)' }, gItems);
-            return hold(250, rid);
+            if (ok === false || rid !== runId) return false;
+            el('rect', { x: xc - 10, y: y - 10, width: 6, height: 4, fill: 'var(--bg)' }, gActors);
+            el('rect', { x: xc + 4, y: y + 6, width: 6, height: 4, fill: 'var(--bg)' }, gActors);
+            return hold(220, rid);
           });
       } },
-      { text: 'The copy is joined into the cut, and the cell seals the small gaps.', run: function () {
+      { text: 'The DNA copy joins into the cut, and host repair seals the flanking gaps.', run: function () {
         var rects = Array.prototype.slice.call(bar.querySelectorAll('rect'));
-        return tween(280, function (p) { integ.setAttribute('opacity', 1 - p); }, rid)
-          .then(function (ok) { if (ok === false) return false; return tween(450, function (p) { A.at(site.x, lerp(hov, ROWS[site.row], p)); rects.forEach(function (r) { r.setAttribute('y', -7 - (EH / 2 - 7) * p); r.setAttribute('height', 14 + (EH - 14) * p); }); }, rid); })
-          .then(function (ok) { if (ok === false) return; A.remove(); S.items.push({ cls: 'LTR', kind: 'full', row: site.row, x: site.x, w: w }); S.counts.copies++; render(); });
+        return tween(260, function (p) { integ.setAttribute('opacity', 1 - p); }, rid)
+          .then(function (ok) { if (ok === false || rid !== runId) return false; return tween(420, function (p) { A.at(site.x, lerp(hov, ROWS[site.row], p)); rects.forEach(function (r) { r.setAttribute('y', -7 - (EH / 2 - 7) * p); r.setAttribute('height', 14 + (EH - 14) * p); }); }, rid); })
+          .then(function (ok) { if (ok === false || rid !== runId) return; A.remove(); S.items.push({ cls: 'LTR', kind: 'full', row: site.row, x: site.x, w: w }); S.counts.copies++; render(); });
       } }
     ];
   }
 
-  function sceneRecombine() {
+  function sceneRecombine(rid) {
     var idx = -1;
     for (var i = S.items.length - 1; i >= 0; i--) if (S.items[i].cls === 'LTR' && S.items[i].kind !== 'solo') { idx = i; break; }
-    if (idx < 0) return blocked('No body left to drop. Press Copy first.');
+    if (idx < 0) return blocked('No full LTR copy with a body remains. Press Copy or Reset.');
     var it = S.items[idx], w = it.w, cap = CLS.LTR.cap, bw = w - 2 * cap;
-    var A = actor(), left, right, body, loop, rid = runId;
+    var A = actor(rid), left, right, body, loop;
     return [
-      { text: 'The two ends line up and the body loops out.', run: function () {
+      { text: 'The two matching LTR ends pair up and loop the internal body out.', run: function () {
         S.items.splice(idx, 1); render();
         A.at(it.x, ROWS[it.row] - EH / 2);
         loop = el('path', { 'class': 'loop', fill: 'var(--LTR)', stroke: 'var(--LTR)' }, A.g);
         body = el('rect', { x: cap, y: 0, width: bw, height: EH, fill: 'var(--LTR)', opacity: 0.55 }, A.g);
         left = el('rect', { x: 0, y: 0, width: cap, height: EH, rx: 5, fill: 'var(--LTR-d)' }, A.g);
         right = el('rect', { x: w - cap, y: 0, width: cap, height: EH, rx: 5, fill: 'var(--LTR-d)' }, A.g);
-        return tween(1200, function (p) {
+        return tween(1100, function (p) {
           var b = bw * (1 - p);
           body.setAttribute('width', b); right.setAttribute('x', cap + b);
           loop.setAttribute('d', 'M' + cap + ' 0 C ' + (cap - 40 * p) + ' ' + (-105 * p) + ' ' + (cap + b + 40 * p) + ' ' + (-105 * p) + ' ' + (cap + b) + ' 0 Z');
         }, rid);
       } },
-      { text: 'The body drops out.', run: function () { return tween(650, function (p) { loop.setAttribute('transform', 'translate(0 ' + (-42 * p) + ')'); loop.setAttribute('opacity', 1 - p); }, rid); } },
-      { text: 'One end remains: a solo LTR.', run: function () { if (rid !== runId) return Promise.resolve(); A.remove(); S.items.push({ cls: 'LTR', kind: 'solo', row: it.row, x: it.x, w: cap }); S.counts.solo++; render(); return Promise.resolve(); } }
+      { text: 'Recombination excises the internal body.', run: function () { return tween(600, function (p) { loop.setAttribute('transform', 'translate(0 ' + (-42 * p) + ')'); loop.setAttribute('opacity', 1 - p); }, rid); } },
+      { text: 'A single end remains behind on the chromosome: a solo LTR.', run: function () { if (rid !== runId) return Promise.resolve(); A.remove(); S.items.push({ cls: 'LTR', kind: 'solo', row: it.row, x: it.x, w: cap }); S.counts.solo++; render(); return Promise.resolve(); } }
     ];
   }
 
-  function sceneDNA() {
+  function sceneDNA(rid) {
     var src = S.items.filter(function (i) { return i.cls === 'DNA'; })[0], w = CLS.DNA.w;
-    var site = S.today ? null : findSite(w);
+    var site = S.today ? null : findSite(w, X0);
     if (!S.today && !site) return blocked(NO_ROOM);
-    var A = actor(), rna, cutter, moving, sx = src.x, sy = ROWS[src.row], rid = runId;
+    var A = actor(rid), rna, cutter, moving, sx = src.x, sy = ROWS[src.row];
     var steps = [
-      { text: S.today ? 'The cell tries to read the cutter gene.' : 'The cell reads the cutter gene into RNA.', run: function () { A.at(sx, sy - EH / 2 - 12); rna = A.rna('DNA', 0); return tween(650, function (p) { rna.setLen(w * p); }, rid); } },
-      { text: 'The RNA leaves the nucleus.', run: function () { return A.moveTo(sx + 30, OUT_Y, 800); } }
+      { text: S.today ? 'The cell transcribes the mutated transposase gene.' : 'The cell reads the transposase (cutter) gene into RNA.', run: function () { A.at(sx, sy - EH / 2 - 14); rna = A.rna('DNA', 0); return tween(600, function (p) { rna.setLen(w * p); }, rid); } },
+      { text: 'The RNA leaves the nucleus into the cytoplasm.', run: function () { return A.moveTo(sx + 30, OUT_Y, 750); } }
     ];
     if (S.today) {
-      steps.push({ text: 'In mouse and human the cutter gene is broken. The cutter falls apart, and nothing moves anymore.', run: function () {
+      steps.push({ text: 'In mouse and human today, mutated transposase falls apart — fossil copies stay put.', run: function () {
         cutter = makeCutter(A.g, w / 2, 0, true);
-        return tween(450, function (p) { rna.el.setAttribute('opacity', 1 - p); cutter.g.setAttribute('opacity', p); }, rid)
-          .then(function (ok) { if (ok === false) return false; return tween(800, function (p) { cutter.l.setAttribute('transform', 'translate(' + (-30 * p) + ' ' + (36 * p) + ') rotate(' + (-18 - 40 * p) + ' -4 0)'); cutter.r.setAttribute('transform', 'translate(' + (30 * p) + ' ' + (36 * p) + ') rotate(' + (18 + 40 * p) + ' 4 0)'); cutter.g.setAttribute('opacity', 1 - p); }, rid); })
-          .then(function (ok) { if (ok === false) return; A.remove(); S.counts.failed++; render(); });
+        return tween(420, function (p) { rna.el.setAttribute('opacity', 1 - p); cutter.g.setAttribute('opacity', p); }, rid)
+          .then(function (ok) { if (ok === false || rid !== runId) return false; return tween(750, function (p) { cutter.l.setAttribute('transform', 'translate(' + (-30 * p) + ' ' + (36 * p) + ') rotate(' + (-18 - 40 * p) + ' -4 0)'); cutter.r.setAttribute('transform', 'translate(' + (30 * p) + ' ' + (36 * p) + ') rotate(' + (18 + 40 * p) + ' 4 0)'); cutter.g.setAttribute('opacity', 1 - p); }, rid); })
+          .then(function (ok) { if (ok === false || rid !== runId) return; A.remove(); S.counts.failed++; render(); });
       } });
       return steps;
     }
     var hov = ROWS[site.row] - EH / 2 - HOVER;
-    steps.push({ text: 'Outside, the RNA becomes a cutter.', run: function () { cutter = makeCutter(A.g, w / 2, 0, false); return tween(550, function (p) { rna.el.setAttribute('opacity', 1 - p); cutter.g.setAttribute('opacity', p); }, rid); } });
-    steps.push({ text: 'The cutter comes back to the element.', run: function () { return A.moveTo(sx, sy - EH / 2 - HOVER, 800).then(function (ok) { if (ok === false) return false; return A.moveTo(sx, sy - EH / 2 - 24, 360); }); } });
-    steps.push({ text: 'The cutter lifts the whole element out.', run: function () {
+    steps.push({ text: 'In the cytoplasm, the RNA translates into an active transposase cutter.', run: function () { cutter = makeCutter(A.g, w / 2, 0, false); return tween(520, function (p) { rna.el.setAttribute('opacity', 1 - p); cutter.g.setAttribute('opacity', p); }, rid); } });
+    steps.push({ text: 'Transposase returns to the nucleus and binds both ends of the element.', run: function () { return A.moveTo(sx, sy - EH / 2 - HOVER, 750).then(function (ok) { if (ok === false || rid !== runId) return false; return A.moveTo(sx, sy - EH / 2 - 24, 340); }); } });
+    steps.push({ text: 'It excises (cuts) the entire element out of its old spot.', run: function () {
       var ix = S.items.indexOf(src);
       if (ix >= 0) S.items.splice(ix, 1);
       render();
       moving = el('g', { transform: 'translate(0 24)' }, A.g);
       drawItem({ cls: 'DNA', kind: 'moving', w: w }, moving);
-      return A.moveTo(sx, sy - EH / 2 - HOVER + 6, 650);
+      return A.moveTo(sx, sy - EH / 2 - HOVER + 6, 600);
     } });
-    steps.push({ text: 'It pastes it in somewhere else.', run: function () { return A.moveTo(site.x, hov + 6, 900).then(function (ok) { if (ok === false) return false; return A.moveTo(site.x, ROWS[site.row] - EH / 2 - 24, 450); }); } });
-    steps.push({ text: 'Moved, not copied. Still one.', run: function () { if (rid !== runId) return Promise.resolve(); A.remove(); S.items.push({ cls: 'DNA', kind: 'orig', row: site.row, x: site.x, w: w }); S.counts.moves++; render(); return Promise.resolve(); } });
+    steps.push({ text: 'It carries the excised element to a new genomic target and pastes it in.', run: function () { return A.moveTo(site.x, hov + 6, 850).then(function (ok) { if (ok === false || rid !== runId) return false; return A.moveTo(site.x, ROWS[site.row] - EH / 2 - 24, 420); }); } });
+    steps.push({ text: 'Moved, not copied — total copy number stays one.', run: function () { if (rid !== runId) return Promise.resolve(); A.remove(); S.items.push({ cls: 'DNA', kind: 'orig', row: site.row, x: site.x, w: w }); S.counts.moves++; render(); return Promise.resolve(); } });
     return steps;
   }
 
-  function scene() { return mode === 'LINE' ? sceneLINE() : mode === 'SINE' ? sceneSINE() : mode === 'LTR' ? sceneLTR() : sceneDNA(); }
+  function buildForKind(kind, rid) {
+    if (kind === 'recombine') return sceneRecombine(rid);
+    return mode === 'LINE' ? sceneLINE(rid) : mode === 'SINE' ? sceneSINE(rid) : mode === 'LTR' ? sceneLTR(rid) : sceneDNA(rid);
+  }
 
-  // ----- running (tabs & Reset never lock; switching or resetting cancels immediately) -----
-  function cancelRun() {
+  // ----- session & playback engine -----
+  function abortAll() {
     runId += 1;
     busy = false;
+    playing = false;
+    batching = false;
     speed = 1;
-    stepSession = null;
+    session = null;
     while (gActors.firstChild) gActors.removeChild(gActors.firstChild);
     if (S && mode === 'DNA' && !S.items.some(function (i) { return i.cls === 'DNA'; })) {
       S.items.push({ cls: 'DNA', kind: 'orig', row: 0, x: 80, w: CLS.DNA.w });
@@ -523,78 +630,245 @@
     }
   }
 
-  function playRange(steps, startIdx, endIdx, rid) {
-    var i = startIdx, n = Math.min(steps.length, endIdx);
-    return new Promise(function (done) {
-      (function next() {
-        if (rid !== runId || i >= n) { done(steps); return; }
-        var s = steps[i++];
-        caption(s.text);
-        Promise.resolve(s.run()).then(function () {
-          if (rid !== runId) { done(steps); return null; }
-          return (!instant && i < n) ? hold(220, rid) : null;
-        }).then(function () { if (rid === runId) next(); else done(steps); });
-      })();
-    });
-  }
-
-  function run(build) {
-    if (busy) return Promise.resolve();
-    var steps, startIdx = 0;
-    if (build === scene && stepSession) {
-      steps = stepSession.steps;
-      startIdx = stepSession.idx;
-      stepSession = null;
-    } else {
-      cancelRun();
-      steps = build();
-    }
+  // Deterministically jump to exact frame `targetStep` (0..total) in 0 ms from session.base + session.rng
+  function replayInstantTo(targetStep) {
+    if (!session) return;
+    runId += 1;
     var rid = runId;
-    busy = true;
-    updateButtons();
-    return playRange(steps, startIdx, steps.length, rid).then(function () {
-      if (rid === runId) { busy = false; updateButtons(); }
-    }, function (e) {
-      if (rid === runId) { busy = false; updateButtons(); }
-      throw e;
-    });
-  }
+    playing = false;
+    busy = false;
+    speed = 1;
+    while (gActors.firstChild) gActors.removeChild(gActors.firstChild);
+    S = cloneState(session.base);
+    stateBy[mode] = S;
+    rngState = session.rng;
+    render();
 
-  function stepOnce() {
-    if (busy) return Promise.resolve();
-    if (!stepSession) {
-      var built = scene();
-      if (built.blocked) { caption(built[0].text); updateButtons(); return Promise.resolve(); }
-      stepSession = { steps: built, idx: 0 };
+    if (targetStep <= 0) {
+      session = null;
+      caption(idleCaption(mode));
+      updateButtons();
+      return;
     }
-    var rid = runId;
-    var k = stepSession.idx;
-    var s = stepSession.steps[k];
-    stepSession.idx += 1;
-    busy = true;
-    updateButtons();
-    caption('Step ' + (k + 1) + '/' + stepSession.steps.length + ' · ' + s.text);
-    return Promise.resolve(s.run()).then(function () {
+
+    var wasInstant = instant;
+    instant = true;
+    var steps = buildForKind(session.kind, rid);
+    session.steps = steps;
+    session.total = steps.length;
+    var n = Math.min(targetStep, steps.length);
+    var p = Promise.resolve();
+    for (var i = 0; i < n; i++) {
+      (function (idx) {
+        p = p.then(function () { return steps[idx].run(); });
+      })(i);
+    }
+    return p.then(function () {
+      instant = wasInstant;
       if (rid !== runId) return;
-      if (stepSession && stepSession.idx >= stepSession.steps.length) stepSession = null;
-      busy = false;
+      session.step = n;
+      var txt = steps[n - 1].text;
+      if (n >= steps.length) {
+        session = null;
+        caption(txt);
+      } else {
+        caption('Step ' + n + '/' + steps.length + ' · ' + txt);
+      }
       updateButtons();
     });
   }
 
-  function many(n) {
+  function ensureSession(kind) {
+    if (session && session.kind === kind) return true;
+    abortAll();
+    render();
+    var snap = cloneState(S), savedRng = rngState, rid = runId;
+    var steps = buildForKind(kind, rid);
+    if (steps.blocked) {
+      caption(steps[0].text);
+      updateButtons();
+      return false;
+    }
+    session = { kind: kind, base: snap, rng: savedRng, steps: steps, step: 0, total: steps.length, rid: rid };
+    return true;
+  }
+
+  function pause() {
+    if (!playing) return;
+    if (session && session.step >= 1) {
+      replayInstantTo(session.step);
+    } else {
+      abortAll();
+      render();
+      caption(idleCaption(mode));
+    }
+  }
+
+  function playSession(kind) {
+    if (playing && !batching) {
+      pause();
+      return Promise.resolve();
+    }
+    if (batching) return Promise.resolve();
+
+    // If paused mid-session on step k, rebuild from base to k cleanly on a fresh rid, then animate k..total
+    var startFrom = 0;
+    if (session && session.kind === kind && session.step > 0 && session.step < session.total) {
+      startFrom = session.step;
+      var base = session.base, savedRng = session.rng;
+      runId += 1;
+      var rid0 = runId;
+      while (gActors.firstChild) gActors.removeChild(gActors.firstChild);
+      S = cloneState(base);
+      stateBy[mode] = S;
+      rngState = savedRng;
+      render();
+      var wasInst = instant;
+      instant = true;
+      var rebuilt = buildForKind(kind, rid0);
+      session = { kind: kind, base: base, rng: savedRng, steps: rebuilt, step: startFrom, total: rebuilt.length, rid: rid0 };
+      var syncP = Promise.resolve();
+      for (var j = 0; j < startFrom; j++) {
+        (function (ix) { syncP = syncP.then(function () { return rebuilt[ix].run(); }); })(j);
+      }
+      return syncP.then(function () {
+        instant = wasInst;
+        if (rid0 !== runId) return;
+        return animateRemaining(rid0);
+      });
+    }
+
+    session = null;
+    if (!ensureSession(kind)) return Promise.resolve();
+    return animateRemaining(session.rid);
+  }
+
+  function animateRemaining(rid) {
+    playing = true;
+    busy = true;
+    updateButtons();
+    return new Promise(function (done) {
+      (function next() {
+        if (rid !== runId || !session || session.step >= session.total) { done(); return; }
+        var idx = session.step;
+        var s = session.steps[idx];
+        session.step = idx + 1;
+        renderStepPills();
+        caption(s.text);
+        Promise.resolve(s.run()).then(function () {
+          if (rid !== runId) { done(); return null; }
+          return (!instant && session && session.step < session.total) ? hold(220, rid) : null;
+        }).then(function () {
+          if (rid === runId && playing) next(); else done();
+        });
+      })();
+    }).then(function () {
+      if (rid !== runId) return;
+      playing = false;
+      busy = false;
+      if (session && session.step >= session.total) session = null;
+      updateButtons();
+    });
+  }
+
+  function stepOnce() {
+    if (batching) return Promise.resolve();
+    if (playing) {
+      // Switch smoothly from continuous play into paused step mode at the current step
+      pause();
+      return Promise.resolve();
+    }
     if (busy) return Promise.resolve();
-    cancelRun();
+    if (!session) {
+      if (!ensureSession('copy')) return Promise.resolve();
+    }
+    // If session's rid is stale (e.g. after a replayInstantTo), refresh steps to current runId up to session.step
+    var target = session.step + 1;
+    if (session.rid !== runId) {
+      var base = session.base, savedRng = session.rng, curStep = session.step, kind = session.kind;
+      runId += 1;
+      var rid = runId;
+      while (gActors.firstChild) gActors.removeChild(gActors.firstChild);
+      S = cloneState(base);
+      stateBy[mode] = S;
+      rngState = savedRng;
+      render();
+      var wasInst = instant;
+      instant = true;
+      var rebuilt = buildForKind(kind, rid);
+      session = { kind: kind, base: base, rng: savedRng, steps: rebuilt, step: curStep, total: rebuilt.length, rid: rid };
+      var syncP = Promise.resolve();
+      for (var j = 0; j < curStep; j++) {
+        (function (ix) { syncP = syncP.then(function () { return rebuilt[ix].run(); }); })(j);
+      }
+      return syncP.then(function () {
+        instant = wasInst;
+        if (rid !== runId) return;
+        return runSingleStep(rid);
+      });
+    }
+    return runSingleStep(session.rid);
+  }
+
+  function runSingleStep(rid) {
+    var k = session.step;
+    var s = session.steps[k];
+    session.step = k + 1;
+    busy = true;
+    updateButtons();
+    caption('Step ' + (k + 1) + '/' + session.total + ' · ' + s.text);
+    return Promise.resolve(s.run()).then(function () {
+      if (rid !== runId) return;
+      busy = false;
+      if (session && session.step >= session.total) {
+        caption(s.text);
+        session = null;
+      }
+      updateButtons();
+    });
+  }
+
+  function stepBack() {
+    if (batching || !session) return Promise.resolve();
+    return Promise.resolve(replayInstantTo(session.step - 1));
+  }
+
+  function goToStep(k) {
+    if (batching) return Promise.resolve();
+    if (!session && !ensureSession('copy')) return Promise.resolve();
+    return Promise.resolve(replayInstantTo(Math.max(1, Math.min(session.total, Number(k) || 1))));
+  }
+
+  function many(n) {
+    if (batching) return Promise.resolve();
+    abortAll();
+    render();
     var rid = runId;
-    busy = true; speed = 5; updateButtons();
+    batching = true; playing = true; busy = true; speed = 5;
+    updateButtons();
     var i = 0;
     return new Promise(function (done) {
       (function next() {
         if (rid !== runId || i++ >= n) { done(); return; }
-        var s = scene();
-        playRange(s, 0, s.length, rid).then(function () { if (rid !== runId || s.blocked) done(); else next(); });
+        var steps = buildForKind('copy', rid);
+        if (steps.blocked) { caption(steps[0].text); done(); return; }
+        var k = 0;
+        (function stepLoop() {
+          if (rid !== runId || k >= steps.length) { if (rid === runId) next(); else done(); return; }
+          var st = steps[k++];
+          caption(st.text);
+          Promise.resolve(st.run()).then(function () {
+            if (rid !== runId) { done(); return; }
+            stepLoop();
+          });
+        })();
       })();
-    }).then(function () { if (rid === runId) { speed = 1; busy = false; updateButtons(); } });
+    }).then(function () {
+      if (rid === runId) {
+        speed = 1; batching = false; playing = false; busy = false;
+        updateButtons();
+      }
+    });
   }
 
   function initState(m) {
@@ -611,58 +885,62 @@
     while (secWrap.firstChild) secWrap.removeChild(secWrap.firstChild);
     if (mode === 'SINE') {
       secWrap.appendChild(makeSwitch('LINE tools nearby', S.toolsNearby, function (v) {
-        cancelRun();
+        abortAll();
         S.toolsNearby = v;
         syncSinePartner();
         render();
-        caption(v ? 'A LINE copy sits nearby on the DNA. Press Copy or Step to borrow its tools.' : 'No LINE tools nearby. Press Copy or Step to see what happens.');
+        caption(v
+          ? 'An active LINE copy is nearby: its tools wait outside the nucleus. Press Copy or Step →.'
+          : 'No LINE tools nearby. Press Copy or Step → to see what happens.');
       }));
     } else if (mode === 'LTR') {
       var b = document.createElement('button');
       b.type = 'button';
       b.textContent = 'Recombine';
       b.setAttribute('data-sec', 'recombine');
-      b.addEventListener('click', function () { run(sceneRecombine); });
+      b.addEventListener('click', function () { playSession('recombine'); });
       secWrap.appendChild(b);
     } else if (mode === 'DNA') {
       secWrap.appendChild(makeSwitch('Today', S.today, function (v) {
-        cancelRun();
+        abortAll();
         S.today = v;
         render();
-        caption(v ? 'Today in mouse and human: the cutter gene is broken. Press Cut and paste.' : 'Active DNA transposon. Press Cut and paste or Step.');
+        caption(v
+          ? 'Today in mouse and human: the cutter gene is broken. Press Cut and paste or Step →.'
+          : 'Active DNA transposon. Press Cut and paste or Step →.');
       }));
     }
   }
   function idleCaption(m) {
-    if (m === 'SINE' && S.toolsNearby) return 'A LINE copy sits nearby on the DNA. Press Copy or Step to borrow its tools.';
-    if (m === 'DNA' && S.today) return 'Today in mouse and human: the cutter gene is broken. Press Cut and paste.';
+    if (m === 'SINE' && S.toolsNearby) return 'An active LINE copy is nearby: its tools wait outside the nucleus. Press Copy or Step →.';
+    if (m === 'DNA' && S.today) return 'Today in mouse and human: the cutter gene is broken. Press Cut and paste or Step →.';
     return CLS[m].idle;
   }
   function setMode(m) {
     if (!CLS[m]) return;
-    cancelRun();
+    abortAll();
     mode = m;
     if (!stateBy[m]) stateBy[m] = initState(m);
     S = stateBy[m];
     if (m === 'SINE') syncSinePartner();
     fig.setAttribute('data-mode', m);
     tabs.forEach(function (t) { t.setAttribute('aria-pressed', String(!fig.hidden && t.getAttribute('data-stage-tab') === m)); });
-    actBtn.textContent = CLS[m].action;
     x10Btn.setAttribute('aria-label', CLS[m].action + ' ten times');
     secondary();
     render();
     caption(idleCaption(m));
     syncStripHighlight();
   }
-  function reset() { cancelRun(); stateBy[mode] = initState(mode); setMode(mode); }
+  function reset() { abortAll(); stateBy[mode] = initState(mode); setMode(mode); }
   function hide() {
-    cancelRun();
+    abortAll();
     fig.hidden = true;
     tabs.forEach(function (t) { t.setAttribute('aria-pressed', 'false'); });
     syncStripHighlight();
   }
 
-  actBtn.addEventListener('click', function () { run(scene); });
+  actBtn.addEventListener('click', function () { playSession('copy'); });
+  if (prevBtn) prevBtn.addEventListener('click', stepBack);
   if (stepBtn) stepBtn.addEventListener('click', stepOnce);
   x10Btn.addEventListener('click', function () { many(10); });
   resetBtn.addEventListener('click', reset);
@@ -672,11 +950,15 @@
     if (!CLS[m]) return;
     var wasHidden = fig.hidden;
     fig.hidden = false;
+    hoverCls = null;
     setMode(m);
     if (wasHidden) {
       var need = actBtn.getBoundingClientRect().bottom + 16 - window.innerHeight;
       var dy = Math.min(need, fig.getBoundingClientRect().top - 8);
-      if (dy > 0) window.scrollBy({ top: dy, behavior: reduced ? 'auto' : 'smooth' });
+      if (dy > 0) {
+        scrollLockUntil = performance.now() + 700;
+        window.scrollBy({ top: dy, behavior: reduced ? 'auto' : 'smooth' });
+      }
     }
   }
   tabs.forEach(function (t) { t.addEventListener('click', function () { open(t.getAttribute('data-stage-tab')); }); });
@@ -695,29 +977,50 @@
   (function stills() {
     var n = Number(q.get('n')) || 0, step = q.get('step');
     if (!n && step == null) return;
-    var was = instant; instant = true; busy = true;
+    var was = instant; instant = true;
     var rid = runId, i = 0;
     (function next() {
       if (i++ >= n) { finish(); return; }
-      var s = scene();
-      playRange(s, 0, s.length, rid).then(function () { if (s.blocked) finish(); else next(); });
+      var steps = buildForKind('copy', rid);
+      if (steps.blocked) { finish(); return; }
+      var p = Promise.resolve();
+      steps.forEach(function (st) { p = p.then(function () { caption(st.text); return st.run(); }); });
+      p.then(next);
     })();
     function finish() {
-      var built = q.get('act') === 'recombine' ? sceneRecombine() : scene();
-      var p = step == null ? Promise.resolve() : playRange(built, 0, Number(step), rid);
-      p.then(function () { instant = was; busy = false; updateButtons(); });
+      if (step == null) { instant = was; updateButtons(); return; }
+      var kind = q.get('act') === 'recombine' ? 'recombine' : 'copy';
+      if (ensureSession(kind)) {
+        replayInstantTo(Number(step));
+      }
+      instant = was;
     }
   })();
 
   window.RepeatStage = {
-    copy: function () { return run(scene); },
+    copy: function () { return playSession('copy'); },
+    pause: pause,
     stepOnce: stepOnce,
-    recombine: function () { return run(sceneRecombine); },
+    stepBack: stepBack,
+    goToStep: goToStep,
+    recombine: function () { return playSession('recombine'); },
     many: many, reset: reset, hide: hide, setMode: open,
     setInstant: function (v) { instant = !!v; },
-    setTools: function (v) { cancelRun(); S.toolsNearby = !!v; syncSinePartner(); secondary(); render(); },
-    setToday: function (v) { cancelRun(); S.today = !!v; secondary(); render(); },
+    setTools: function (v) { abortAll(); S.toolsNearby = !!v; syncSinePartner(); secondary(); render(); },
+    setToday: function (v) { abortAll(); S.today = !!v; secondary(); render(); },
     setStripSpecies: buildStrip,
-    state: function () { return { mode: mode, stripSp: stripSp, hidden: fig.hidden, stepping: !!stepSession, stepIdx: stepSession ? stepSession.idx : 0, seed: seed, items: S.items.map(function (i) { return { cls: i.cls, kind: i.kind, row: i.row, x: i.x, w: i.w }; }), counts: JSON.parse(JSON.stringify(S.counts)), caption: capEl.textContent, busy: busy }; }
+    state: function () {
+      return {
+        mode: mode, stripSp: stripSp, hidden: fig.hidden,
+        playing: playing, batching: batching,
+        stepping: !!session, stepIdx: session ? session.step : 0, stepTotal: session ? session.total : 0,
+        canAct: canPrimaryAct(),
+        seed: seed,
+        items: S.items.map(function (i) { return { cls: i.cls, kind: i.kind, row: i.row, x: i.x, w: i.w }; }),
+        counts: JSON.parse(JSON.stringify(S.counts)),
+        caption: capEl.textContent,
+        busy: busy
+      };
+    }
   };
 })();
