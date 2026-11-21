@@ -1,28 +1,54 @@
-/* Repeat After Me: the four-class stage. Pair with classes.js and the <figure class="stage"> markup. */
+/* Repeat After Me: the four-class stage and linked 100-tile genome strip. Pair with classes.js and index.html. */
 :root {
   --LINE-d: #b07800; --SINE-d: #2a8ac4; --LTR-d: #00704f; --DNA-d: #9c4f7e; --DNA-l: #f1cfe3;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --DNA-l: #f7dced; } }
 :root[data-theme="dark"] { --DNA-l: #f7dced; }
 
+/* 100-tile proportional genome strip */
+.stripwrap { display: flex; flex-direction: column; gap: 8px; }
+.strip { display: grid; grid-template-columns: repeat(20, minmax(0, 1fr)); gap: 4px; }
+@media (max-width: 520px) { .strip { grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 3px; } }
+.strip i { display: block; aspect-ratio: 1; border-radius: 3px; background: var(--notrepeat); transition: opacity 0.14s, transform 0.14s; }
+.strip i.LINE { background: var(--LINE); cursor: pointer; }
+.strip i.SINE { background: var(--SINE); cursor: pointer; }
+.strip i.LTR { background: var(--LTR); cursor: pointer; }
+.strip i.DNA { background: var(--DNA); cursor: pointer; }
+.strip[data-hl] i { opacity: 0.22; }
+.strip[data-hl="LINE"] i.LINE,
+.strip[data-hl="SINE"] i.SINE,
+.strip[data-hl="LTR"] i.LTR,
+.strip[data-hl="DNA"] i.DNA,
+.strip[data-hl="other"] i.other { opacity: 1; transform: scale(1.08); }
+.stripbar { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; justify-content: space-between; font-size: 0.9rem; color: var(--muted); }
+.stripnote { margin: 0; color: var(--ink-2); font-size: 0.9rem; }
+.stripsw { display: inline-flex; gap: 4px; align-items: center; }
+.stripsw button { font: 600 0.78rem var(--display); color: var(--ink-2); background: var(--surface); border: 1px solid var(--rule); border-radius: 999px; padding: 3px 10px; cursor: pointer; }
+.stripsw button:hover { border-color: var(--ink-2); color: var(--ink); }
+.stripsw button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
 /* Class tabs */
 .classes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
-@media (max-width: 600px) { .classes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.class { font: inherit; text-align: left; background: var(--surface); color: var(--ink); border: 1px solid var(--rule); border-left: 6px solid var(--c); border-radius: 6px; padding: 10px 12px; display: flex; flex-direction: column; gap: 3px; min-width: 0; cursor: pointer; }
-.class b { font-family: var(--display); font-size: 1rem; }
-.class .desc { font-size: 0.9rem; color: var(--ink-2); }
+@media (max-width: 640px) { .classes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.class { font: inherit; text-align: left; background: var(--surface); color: var(--ink); border: 1px solid var(--rule); border-left: 6px solid var(--c); border-radius: 6px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; min-width: 0; cursor: pointer; transition: border-color 0.14s, box-shadow 0.14s; }
+.class .ctop { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; }
+.class b { font-family: var(--display); font-size: 1rem; display: inline-flex; align-items: center; }
+.class .cue { font-family: var(--mono); font-size: 0.78rem; color: var(--muted); transition: transform 0.15s; }
+.class .desc { font-size: 0.88rem; color: var(--ink-2); line-height: 1.35; }
+.class.hl:not([aria-pressed="true"]) { border-color: var(--ink); box-shadow: 0 0 0 1px var(--c); }
 .class[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); border-left-color: var(--c); }
-.class[aria-pressed="true"] .desc { color: var(--bg); opacity: 0.8; }
+.class[aria-pressed="true"] .desc { color: var(--bg); opacity: 0.84; }
+.class[aria-pressed="true"] .cue { color: var(--bg); transform: rotate(90deg); }
 .class:hover:not([aria-pressed="true"]):not(:disabled) { border-color: var(--ink-2); border-left-color: var(--c); }
-.class:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.class:disabled { cursor: default; }
+.class:focus-visible, .stripsw button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* Stage */
-.stage { margin: 0; background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.stage { margin: 0; background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .stage[hidden] { display: none; }
 .stage-svg { width: 100%; height: auto; display: block; color: var(--ink); background: var(--bg); border-radius: 6px; }
-.stage-svg text { font-family: var(--display); font-size: 22px; font-weight: 600; fill: currentColor; }
-.stage-svg text.region { font-size: 20px; font-weight: 500; fill: var(--muted); }
+.stage-svg text { font-family: var(--display); font-size: 18px; font-weight: 600; fill: currentColor; }
+.stage-svg text.lbl { font-size: 16px; fill: var(--ink-2); }
+.stage-svg text.region { font-size: 17px; font-weight: 500; fill: var(--muted); }
 .stage-svg .rail { stroke: var(--muted); stroke-opacity: 0.55; stroke-width: 3; fill: none; stroke-linecap: round; }
 .stage-svg .nucleus { fill: none; stroke: currentColor; stroke-opacity: 0.35; stroke-width: 1.5; stroke-dasharray: 7 7; }
 .stage-svg .rna { fill: none; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
@@ -31,26 +57,27 @@
 .stage-svg .loop { fill-opacity: 0.35; stroke-width: 8; stroke-linejoin: round; }
 .stage-svg .spark { fill: none; stroke: var(--accent); stroke-width: 3; }
 
-.stage-caption { font-size: 1.1rem; min-height: 2.9em; margin: 0; max-width: none; }
-.stage-count { font-family: var(--mono); font-size: 0.85rem; color: var(--ink-2); }
-.stage-controls { display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: center; }
-.stage-controls button { font: 600 0.95rem var(--display); color: var(--ink); background: var(--surface); border: 1px solid var(--rule); border-radius: 999px; padding: 8px 16px; cursor: pointer; }
-.stage-controls button.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); font-size: 1.05rem; padding: 10px 22px; }
+.stage-caption { font-size: 1.05rem; min-height: 1.6em; margin: 0; max-width: none; font-weight: 600; font-family: var(--display); }
+.stage-count { font-family: var(--mono); font-size: 0.84rem; color: var(--ink-2); }
+.stage-controls { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; }
+.stage-controls button { font: 600 0.9rem var(--display); color: var(--ink); background: var(--surface); border: 1px solid var(--rule); border-radius: 999px; padding: 7px 14px; cursor: pointer; }
+.stage-controls button.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); font-size: 0.98rem; padding: 8px 18px; }
+.stage-controls button.stage-hide { margin-left: auto; color: var(--ink-2); font-size: 0.84rem; padding: 6px 12px; }
 .stage-controls button:hover:not(:disabled) { border-color: var(--ink-2); }
-.stage-controls button:disabled { opacity: 0.5; cursor: default; }
+.stage-controls button:disabled { opacity: 0.42; cursor: default; }
 .stage-controls button:focus-visible, .switch input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .stage-secondary { display: inline-flex; align-items: center; gap: 10px; }
-.switch { display: inline-flex; align-items: center; gap: 8px; font-family: var(--display); font-weight: 600; font-size: 0.95rem; cursor: pointer; }
-.switch input { appearance: none; -webkit-appearance: none; width: 42px; height: 24px; margin: 0; border-radius: 999px; background: var(--rule); position: relative; cursor: pointer; }
-.switch input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--surface); transition: left 0.15s; }
+.switch { display: inline-flex; align-items: center; gap: 8px; font-family: var(--display); font-weight: 600; font-size: 0.9rem; cursor: pointer; }
+.switch input { appearance: none; -webkit-appearance: none; width: 40px; height: 22px; margin: 0; border-radius: 999px; background: var(--rule); position: relative; cursor: pointer; }
+.switch input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: var(--surface); transition: left 0.15s; }
 .switch input:checked { background: var(--accent); }
-.switch input:checked::after { left: 21px; }
+.switch input:checked::after { left: 20px; }
 .switch input:disabled { opacity: 0.5; cursor: default; }
 
-.stage details { font-size: 0.95rem; color: var(--ink-2); }
+.stage details { font-size: 0.94rem; color: var(--ink-2); }
 .stage details summary { cursor: pointer; font-family: var(--display); font-weight: 600; color: var(--ink); }
 .stage details p { margin-top: 8px; max-width: 70ch; }
 .stage .names { display: none; }
 .stage[data-mode="LINE"] .names.LINE-n, .stage[data-mode="SINE"] .names.SINE-n, .stage[data-mode="LTR"] .names.LTR-n, .stage[data-mode="DNA"] .names.DNA-n { display: block; }
-.stage .sources { font-size: 0.85rem; color: var(--muted); max-width: none; }
-@media (prefers-reduced-motion: reduce) { .switch input::after { transition: none; } }
+.stage .sources { font-size: 0.84rem; color: var(--muted); max-width: none; }
+@media (prefers-reduced-motion: reduce) { .switch input::after, .strip i, .class .cue { transition: none; } }

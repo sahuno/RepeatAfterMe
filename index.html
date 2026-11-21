@@ -9,19 +9,24 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="assets/site.css?v=513387c1">
-<link rel="stylesheet" href="assets/classes.css?v=57329d64">
-<script src="assets/classes.js?v=fcc7a703" defer></script>
+<link rel="stylesheet" href="assets/classes.css?v=77fda2bb">
+<script src="assets/classes.js?v=c61ccab8" defer></script>
 <style>
 /* Landing page only */
-header.hero { padding: 48px 0 24px; display: flex; flex-direction: column; gap: 18px; }
-.strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(14px, 1fr)); gap: 4px; }
-.strip i { display: block; aspect-ratio: 1; border-radius: 3px; background: var(--notrepeat); }
-.strip i.LINE { background: var(--LINE); } .strip i.SINE { background: var(--SINE); } .strip i.LTR { background: var(--LTR); } .strip i.DNA { background: var(--DNA); }
-.lessoncard { display: flex; flex-direction: column; gap: 4px; background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 14px 16px; color: var(--ink); text-decoration: none; }
-.lessoncard b { font-family: var(--display); font-size: 1.1rem; }
-.lessoncard span { color: var(--ink-2); }
+header.hero { padding: 40px 0 22px; display: flex; flex-direction: column; gap: 16px; }
+.lgroup { display: flex; flex-direction: column; gap: 10px; }
+.lgroup + .lgroup { margin-top: 12px; }
+.lgroup h3 { font-family: var(--display); font-size: 0.78rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 0; }
+.lessongrid { display: grid; grid-template-columns: 1fr; gap: 10px; }
+@media (min-width: 700px) { .lessongrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.lessoncard { display: flex; flex-direction: column; gap: 5px; background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 13px 15px; color: var(--ink); text-decoration: none; transition: border-color 0.14s; }
+.lessoncard .lhead { display: flex; align-items: baseline; gap: 8px; }
+.lessoncard .lnum { font-family: var(--mono); font-size: 0.76rem; font-weight: 600; color: var(--muted); flex-shrink: 0; }
+.lessoncard b { font-family: var(--display); font-size: 1.06rem; line-height: 1.22; }
+.lessoncard .ldesc { color: var(--ink-2); font-size: 0.94rem; line-height: 1.45; }
 .lessoncard:hover { border-color: var(--ink-2); }
-.soon { background: var(--surface); border: 1px dashed var(--rule); border-radius: 6px; padding: 14px 16px; color: var(--ink-2); }
+.lessoncard:hover .lnum { color: var(--accent); }
+.soon { background: var(--surface); border: 1px dashed var(--rule); border-radius: 6px; padding: 13px 15px; color: var(--ink-2); font-size: 0.94rem; }
 </style>
 </head>
 <body>
@@ -41,30 +46,40 @@ header.hero { padding: 48px 0 24px; display: flex; flex-direction: column; gap: 
 <header class="hero">
   <h1>Repeat After Me</h1>
   <p class="lede">Visual lessons on repeated DNA in mouse and human, for anyone analysing repeats for the first time.</p>
-  <div class="strip" aria-hidden="true">
-    <i class="LINE"></i><i></i><i class="SINE"></i><i class="LINE"></i><i></i><i></i><i class="LTR"></i><i class="LTR"></i><i></i><i class="SINE"></i><i class="LINE"></i><i></i><i></i><i class="SINE"></i><i></i><i class="LINE"></i><i class="LINE"></i><i></i><i class="DNA"></i><i></i><i class="SINE"></i><i></i><i class="LTR"></i><i></i><i></i><i class="LINE"></i><i class="SINE"></i><i></i><i></i><i class="LTR"></i><i></i><i class="SINE"></i><i class="LINE"></i><i></i><i></i><i class="LINE"></i><i></i><i class="SINE"></i><i class="LTR"></i><i></i><i></i><i class="LINE"></i><i class="LINE"></i><i></i><i class="SINE"></i><i></i><i class="DNA"></i><i></i><i class="LTR"></i><i></i><i class="SINE"></i><i class="LINE"></i><i></i><i></i><i class="LINE"></i><i></i><i class="SINE"></i><i></i><i class="LTR"></i><i></i>
+  <div class="stripwrap">
+    <div class="strip" id="gstrip" role="group" aria-label="One hundred tiles showing the share of the genome in each repeat class">
+      <i class="LINE"></i><i class="other"></i><i class="SINE"></i><i class="other"></i><i class="other"></i><i class="LTR"></i><i class="other"></i><i class="LINE"></i><i class="other"></i><i class="other"></i><i class="SINE"></i><i class="other"></i><i class="LINE"></i><i class="other"></i><i class="LTR"></i><i class="other"></i><i class="other"></i><i class="LINE"></i><i class="other"></i><i class="other"></i><i class="other"></i><i class="LTR"></i><i class="LINE"></i><i class="other"></i><i class="SINE"></i><i class="other"></i><i class="other"></i><i class="LINE"></i><i class="other"></i><i class="LTR"></i><i class="other"></i><i class="other"></i><i class="LINE"></i><i class="SINE"></i><i class="other"></i><i class="other"></i><i class="DNA"></i><i class="other"></i><i class="LINE"></i><i class="other"></i><i class="LTR"></i><i class="other"></i><i class="other"></i><i class="LINE"></i><i class="other"></i><i class="SINE"></i><i class="other"></i><i class="LTR"></i><i class="other"></i><i class="LINE"></i><i class="other"></i><i class="other"></i><i class="LINE"></i><i class="LTR"></i><i class="other"></i><i class="other"></i><i class="LINE"></i><i class="other"></i><i class="SINE"></i><i class="other"></i><i class="LTR"></i><i class="other"></i><i class="LINE"></i><i class="other"></i><i class="other"></i><i class="LINE"></i><i class="other"></i><i class="LTR"></i><i class="other"></i><i class="SINE"></i><i class="other"></i><i class="LINE"></i><i class="other"></i><i class="other"></i><i class="LTR"></i><i class="other"></i><i class="LINE"></i><i class="other"></i><i class="other"></i><i class="LINE"></i><i class="other"></i><i class="LTR"></i><i class="other"></i><i class="SINE"></i><i class="other"></i><i class="LINE"></i><i class="other"></i><i class="other"></i><i class="LINE"></i><i class="other"></i><i class="LTR"></i><i class="other"></i><i class="other"></i><i class="LINE"></i><i class="other"></i><i class="other"></i><i class="other"></i><i class="other"></i><i class="other"></i><i class="other"></i>
+    </div>
+    <div class="stripbar">
+      <p class="stripnote" id="stripnote" aria-live="polite">100 tiles = 100% of mouse mm10: 20 LINE (20.1%), 12 LTR (11.7%), 8 SINE (7.6%), 1 DNA (1.1%), 59 grey non-transposon (59.6%).</p>
+      <div class="stripsw" role="group" aria-label="Genome shown in the 100-tile strip">
+        <button type="button" data-strip-sp="mouse" aria-pressed="true">Mouse</button>
+        <button type="button" data-strip-sp="human" aria-pressed="false">Human</button>
+      </div>
+    </div>
   </div>
-  <p class="muted" style="font-size:0.9rem">Colour key for a stretch of genome. Grey is not a repeat. Not to scale.</p>
 </header>
 
 <section id="classes">
   <h2>Four classes of repeats</h2>
-  <p>Each class copies itself in its own way. Pick one to see how.</p>
+  <p>Each class copies itself in its own way. Pick one to open the animation and step through it.</p>
   <div class="classes" role="group" aria-label="Pick a class">
-    <button type="button" class="class" data-stage-tab="LINE" aria-pressed="false" style="--c: var(--LINE)"><b><span class="sw LINE"></span>LINE</b><span class="desc">Long. Has its own copying machinery.</span></button>
-    <button type="button" class="class" data-stage-tab="SINE" aria-pressed="false" style="--c: var(--SINE)"><b><span class="sw SINE"></span>SINE</b><span class="desc">Short. Uses the LINE machinery.</span></button>
-    <button type="button" class="class" data-stage-tab="LTR" aria-pressed="false" style="--c: var(--LTR)"><b><span class="sw LTR"></span>LTR</b><span class="desc">Retrovirus-like.</span></button>
-    <button type="button" class="class" data-stage-tab="DNA" aria-pressed="false" style="--c: var(--DNA)"><b><span class="sw DNA"></span>DNA</b><span class="desc">Cut and paste. Inactive in mouse and human.</span></button>
+    <button type="button" class="class" data-stage-tab="LINE" aria-pressed="false" style="--c: var(--LINE)"><span class="ctop"><b><span class="sw LINE"></span>LINE</b><span class="cue" aria-hidden="true">▶</span></span><span class="desc">Long. Makes its own copying machinery.</span></button>
+    <button type="button" class="class" data-stage-tab="SINE" aria-pressed="false" style="--c: var(--SINE)"><span class="ctop"><b><span class="sw SINE"></span>SINE</b><span class="cue" aria-hidden="true">▶</span></span><span class="desc">Short. Borrows the LINE machinery.</span></button>
+    <button type="button" class="class" data-stage-tab="LTR" aria-pressed="false" style="--c: var(--LTR)"><span class="ctop"><b><span class="sw LTR"></span>LTR</b><span class="cue" aria-hidden="true">▶</span></span><span class="desc">Retrovirus-like: two matching ends around a body.</span></button>
+    <button type="button" class="class" data-stage-tab="DNA" aria-pressed="false" style="--c: var(--DNA)"><span class="ctop"><b><span class="sw DNA"></span>DNA</b><span class="cue" aria-hidden="true">▶</span></span><span class="desc">Cut and paste. Inactive in mouse and human today.</span></button>
   </div>
 
   <figure class="stage" id="stage" data-mode="LINE" hidden>
-    <svg class="stage-svg" role="group" aria-label="Animated stage: a cell with its nucleus and a stretch of DNA. Pressing the button plays how the chosen class copies itself. The caption below describes each step."></svg>
-    <p class="stage-caption" aria-live="polite">This is a LINE. Press Copy.</p>
+    <svg class="stage-svg" role="group" aria-label="Animated stage: a cell with its nucleus and a stretch of DNA. Pressing Copy or Step shows how the chosen class copies itself."></svg>
+    <p class="stage-caption" aria-live="polite">This is a LINE. Press Copy or Step.</p>
     <div class="stage-controls">
       <button type="button" class="primary stage-act">Copy</button>
+      <button type="button" class="stage-step">Step →</button>
       <button type="button" class="stage-x10" aria-label="Copy ten times">×10</button>
       <span class="stage-secondary"></span>
       <button type="button" class="stage-reset">Reset</button>
+      <button type="button" class="stage-hide" aria-label="Hide animation">Hide</button>
     </div>
     <div class="stage-count">Copies: 0. Full length: 0. Stopped early: 0.</div>
     <details>
@@ -72,30 +87,48 @@ header.hero { padding: 48px 0 24px; display: flex; flex-direction: column; gap: 
       <p class="names LINE-n">LINE stands for long interspersed nuclear element; in mouse and human the family is L1. The head is the promoter and 5′ untranslated region. The tools are two proteins the element encodes, ORF1p and ORF2p. The nick and the backwards writing are target-primed reverse transcription, done by ORF2p. The second strand is cut a few bases away, so a new copy is flanked by a short duplicated stretch of host DNA, the target-site duplication. Stopped early is called 5′ truncation.</p>
       <p class="names SINE-n">SINE stands for short interspersed nuclear element. Mouse has B1 and B2; human has Alu. A SINE encodes no protein and depends on L1's machinery to be copied.</p>
       <p class="names LTR-n">LTR stands for long terminal repeat, the matching ends. Elements with LTRs are endogenous retroviruses and their relatives; mouse examples are IAP and MuERV-L. The left LTR holds the promoter. The particle is built from the element's own proteins. Inside it, reverse transcriptase turns the RNA into DNA. Back in the nucleus, integrase makes a staggered cut across both strands of the target and joins the copy in; the repaired gaps leave a short duplicated stretch of host DNA on each side, the target-site duplication. A solo LTR is what remains after the two LTRs recombine and the body between them is lost.</p>
-      <p class="names DNA-n">DNA transposons move by cut and paste. The cutter is the enzyme transposase, which the element encodes. No DNA transposon is known to be active in mouse or human today; the copies that remain are fossils.</p>
+      <p class="names DNA-n">DNA transposons move by cut and paste. The cutter is the enzyme transposase, which the element encodes (major mammalian superfamilies in RepeatMasker include hAT and TcMar). No DNA transposon is known to be active in mouse or human today; the copies that remain are fossils.</p>
     </details>
-    <figcaption class="sources">Sources: <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5980640/">Kazazian and Moran 2017</a> (LINE, SINE and DNA transposon mechanisms); <a href="https://www.hal.inserm.fr/inserm-03261002">Lanciano and Cristofari 2020</a> (LTR promoter, solo LTRs, 5′ truncation); <a href="https://doi.org/10.1186/s13059-018-1577-z">Bourque et al. 2018</a> (overview); <a href="https://doi.org/10.1007/s10577-017-9570-z">Platt, Vandewege and Ray 2018</a> (DNA transposons inactive in mammals other than some bats); <a href="https://doi.org/10.1038/nature01262">Mouse Genome Sequencing Consortium 2002</a> and <a href="https://doi.org/10.1371/journal.pgen.0020002">Maksakova et al. 2006</a> (mouse B1, B2, IAP, MuERV-L).</figcaption>
+    <figcaption class="sources">Sources: <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5980640/">Kazazian and Moran 2017</a> (LINE, SINE and DNA transposon mechanisms); <a href="https://www.hal.inserm.fr/inserm-03261002">Lanciano and Cristofari 2020</a> (LTR promoter, solo LTRs, 5′ truncation); <a href="https://doi.org/10.1186/s13059-018-1577-z">Bourque et al. 2018</a> (overview); <a href="https://doi.org/10.1007/s10577-017-9570-z">Platt, Vandewege and Ray 2018</a> (DNA transposons inactive in mammals other than some bats); <a href="https://doi.org/10.1038/nature01262">Mouse Genome Sequencing Consortium 2002</a> and <a href="https://doi.org/10.1371/journal.pgen.0020002">Maksakova et al. 2006</a> (mouse B1, B2, IAP, MuERV-L); 100-tile genome shares from UCSC RepeatMasker primary chromosomes (<a href="names.html">Class, family, subfamily</a>).</figcaption>
   </figure>
   <noscript><p>The animation needs JavaScript to play.</p></noscript>
 </section>
 
 <section id="lessons">
   <h2>Lessons</h2>
-  <p>Each lesson answers one question with interactive figures.</p>
-  <a class="lessoncard" href="names.html"><b>Class, family, subfamily</b><span>Three RepeatMasker labels on every row: which one to count. Mouse and human.</span></a>
-  <a class="lessoncard" href="ltr.html"><b>LTR ends and -int bodies</b><span>"-int", LTR and solo LTR: one virus, several rows. Rebuilt from the real genomes.</span></a>
-  <a class="lessoncard" href="copying.html"><b>How repeats copy and break</b><span>How each class makes a new copy, and what that leaves in the mouse genome: L1s without their start, whole SINEs, ERV bodies with holes, old DNA transposons.</span></a>
-  <a class="lessoncard" href="zoos.html"><b>Mouse versus human repeats</b><span>Why mouse results look nothing like human ones: different families, more young copies, ERVs that still move.</span></a>
-  <a class="lessoncard" href="strains.html"><b>Repeats across mouse strains</b><span>The repeat table lists C57BL/6J's copies. Other strains lack thousands and carry thousands more: how many, and what happens to their reads.</span></a>
-  <a class="lessoncard" href="multimap.html"><b>Reads that fit many copies</b><span>Why the aligner loses reads from young repeats. Every subfamily, aligned with STAR.</span></a>
-  <a class="lessoncard" href="tools.html"><b>How counting tools differ</b><span>TEtranscripts, TElocal, SQuIRE, Telescope, SalmonTE, featureCounts: seven counting rules run on the same reads.</span></a>
-  <a class="lessoncard" href="copies.html"><b>One copy or all copies</b><span>"L1Md_T is up two-fold": every copy, or one? A model, every real L1Md_T copy tested for reads it can claim, and what the tools did.</span></a>
-  <a class="lessoncard" href="units.html"><b>Table rows versus subfamilies</b><span>One subfamily fills thousands of rows of the repeat table. How rows group into insertions, and what changes when you test rows instead of subfamilies.</span></a>
-  <a class="lessoncard" href="passenger.html"><b>Read-through or own promoter</b><span>An ERV inside a gene: did the copy make its RNA, or did the gene carry it? A model, the tests, and where every copy sits.</span></a>
-  <a class="lessoncard" href="silencing.html"><b>How cells keep repeats silent</b><span>The brakes that stop mouse transposons making RNA, and which families wake when SETDB1, KAP1, DNA methylation or piRNAs are removed.</span></a>
-  <a class="lessoncard" href="antigens.html"><b>Antigens and chimeric RNA</b><span>When a repeat wakes up, how intact viral reading frames yield MHC class I peptides for T cells, and how LTR promoters splice into neighbouring genes.</span></a>
-  <a class="lessoncard" href="checklist.html"><b>Ten checks before reporting</b><span>Ten checks for a repeat result, each tied to its lesson. Mark them and see which sentences you have earned.</span></a>
-  <div class="soon">More lessons in progress.</div>
+  <p>Each lesson answers one question with interactive figures, ordered from what sits in the genome to how to verify an RNA-seq result.</p>
+
+  <div class="lgroup">
+    <h3>1 · Genome and repeat table</h3>
+    <div class="lessongrid">
+      <a class="lessoncard" href="names.html"><span class="lhead"><span class="lnum">01</span><b>Class, family, subfamily</b></span><span class="ldesc">Three RepeatMasker labels on every row: which one to count. Mouse and human.</span></a>
+      <a class="lessoncard" href="ltr.html"><span class="lhead"><span class="lnum">02</span><b>LTR ends and -int bodies</b></span><span class="ldesc">"-int", LTR and solo LTR: one virus, several rows. Rebuilt from the real genomes.</span></a>
+      <a class="lessoncard" href="copying.html"><span class="lhead"><span class="lnum">03</span><b>How repeats copy and break</b></span><span class="ldesc">How each class makes a new copy, and what that leaves in the mouse genome: L1s without their start, whole SINEs, ERV bodies with holes, old DNA transposons.</span></a>
+      <a class="lessoncard" href="zoos.html"><span class="lhead"><span class="lnum">04</span><b>Mouse versus human repeats</b></span><span class="ldesc">Why mouse results look nothing like human ones: different families, more young copies, ERVs that still move.</span></a>
+      <a class="lessoncard" href="strains.html"><span class="lhead"><span class="lnum">05</span><b>Repeats across mouse strains</b></span><span class="ldesc">The repeat table lists C57BL/6J's copies. Other strains lack thousands and carry thousands more: how many, and what happens to their reads.</span></a>
+    </div>
+  </div>
+
+  <div class="lgroup">
+    <h3>2 · Aligning and counting RNA-seq reads</h3>
+    <div class="lessongrid">
+      <a class="lessoncard" href="multimap.html"><span class="lhead"><span class="lnum">06</span><b>Reads that fit many copies</b></span><span class="ldesc">Why the aligner loses reads from young repeats. Every subfamily, aligned with STAR.</span></a>
+      <a class="lessoncard" href="tools.html"><span class="lhead"><span class="lnum">07</span><b>How counting tools differ</b></span><span class="ldesc">TEtranscripts, TElocal, SQuIRE, Telescope, SalmonTE, featureCounts: seven counting rules run on the same reads.</span></a>
+      <a class="lessoncard" href="copies.html"><span class="lhead"><span class="lnum">08</span><b>One copy or all copies</b></span><span class="ldesc">"L1Md_T is up two-fold": every copy, or one? A model, every real L1Md_T copy tested for reads it can claim, and what the tools did.</span></a>
+      <a class="lessoncard" href="units.html"><span class="lhead"><span class="lnum">09</span><b>Table rows versus subfamilies</b></span><span class="ldesc">One subfamily fills thousands of rows of the repeat table. How rows group into insertions, and what changes when you test rows instead of subfamilies.</span></a>
+      <a class="lessoncard" href="passenger.html"><span class="lhead"><span class="lnum">10</span><b>Read-through or own promoter</b></span><span class="ldesc">An ERV inside a gene: did the copy make its RNA, or did the gene carry it? A model, the tests, and where every copy sits.</span></a>
+    </div>
+  </div>
+
+  <div class="lgroup">
+    <h3>3 · Biology and verification</h3>
+    <div class="lessongrid">
+      <a class="lessoncard" href="silencing.html"><span class="lhead"><span class="lnum">11</span><b>How cells keep repeats silent</b></span><span class="ldesc">The brakes that stop mouse transposons making RNA, and which families wake when SETDB1, KAP1, DNA methylation or piRNAs are removed.</span></a>
+      <a class="lessoncard" href="antigens.html"><span class="lhead"><span class="lnum">12</span><b>Antigens and chimeric RNA</b></span><span class="ldesc">When a repeat wakes up, how intact viral reading frames yield MHC class I peptides for T cells, and how LTR promoters splice into neighbouring genes.</span></a>
+      <a class="lessoncard" href="checklist.html"><span class="lhead"><span class="lnum">13</span><b>Ten checks before reporting</b></span><span class="ldesc">Ten checks for a repeat result, each tied to its lesson. Mark them and see which sentences you have earned.</span></a>
+      <div class="soon">More lessons in progress.</div>
+    </div>
+  </div>
 </section>
 
 <section id="about">
