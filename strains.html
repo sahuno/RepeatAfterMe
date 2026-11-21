@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Not in the Reference</title>
+<title>Repeats across mouse strains · Repeat After Me</title>
 <meta name="description" content="The mouse repeat table lists the copies in C57BL/6J DNA. Other strains lack thousands of them and carry thousands more; how many, for 17 strains, and what that does to your reads.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="assets/multimap.css?v=a5e22a4e">
 <link rel="stylesheet" href="assets/strains.css?v=55b47b99">
 <script src="data/strains.js?v=f7959b72" defer></script>
-<script src="assets/strains.js?v=0577a1c3" defer></script>
-<script src="assets/lessonnav.js?v=9f5b4a0c" defer></script>
+<script src="assets/strains.js?v=7104789d" defer></script>
+<script src="assets/lessonnav.js?v=8114f55d" defer></script>
 </head>
 <body>
 <div class="wrap">
@@ -32,7 +32,7 @@
 
 <header class="lesson">
   <div class="eyebrow">Lesson · Naming</div>
-  <h1>Not in the reference</h1>
+  <h1>Repeats across mouse strains</h1>
   <p class="lede">Does your mouse carry the same repeat copies as the reference genome? The mouse reference, mm10 (GRCm38), was sequenced from C57BL/6J mice, so its RepeatMasker table lists the copies in C57BL/6J DNA. If your RNA came from another strain, that strain lacks thousands of the listed copies and carries thousands the table never lists. C57BL/6NJ, the other C57BL/6 strain in one large catalogue, differs at 115 places.</p>
 </header>
 
@@ -66,7 +66,7 @@
   <ul class="picklist">
     <li>C57BL/6NJ lacks 42 reference copies and carries 73 extra. The other twelve classical laboratory strains each lack between 6,480 (BALB/cJ) and 7,426 (LP/J) reference copies and carry between 5,044 (129S5/SvEvBrd) and 7,821 (NOD/ShiLtJ) extra.</li>
     <li>Wild-derived strains differ most: SPRET/EiJ lacks 35,573 reference copies and carries 26,436 extra.</li>
-    <li>IAP, the family with the most new insertion mutations in mice (<a href="zoos.html">Two zoos</a>): BALB/cJ lacks 755 reference IAP copies and carries 1,097 extra.</li>
+    <li>IAP, the family with the most new insertion mutations in mice (<a href="zoos.html">Mouse versus human repeats</a>): BALB/cJ lacks 755 reference IAP copies and carries 1,097 extra.</li>
   </ul>
 </section>
 
@@ -90,7 +90,7 @@
   <h2>What to do</h2>
   <ol class="fixlist">
     <li>Write down the strain and substrain your RNA came from, or the cell line and the strain it came from. B16 melanoma cells came from a C57BL/6 mouse (Cellosaurus CVCL_F936). The catalogue has no cell lines, so it cannot tell you about copies a line gained after it left the mouse; "some of these polymorphisms can even be private to a single individual" (Lanciano and Cristofari, p. 723).</li>
-    <li>C57BL/6J, or C57BL/6NJ: the reference fits. The catalogue lists 115 differences for C57BL/6NJ; other C57BL/6N lines were not sequenced. For these mice, copy-level results are as good as the tools allow (<a href="copies.html">Which copies</a>).</li>
+    <li>C57BL/6J, or C57BL/6NJ: the reference fits. The catalogue lists 115 differences for C57BL/6NJ; other C57BL/6N lines were not sequenced. For these mice, copy-level results are as good as the tools allow (<a href="copies.html">One copy or all copies</a>).</li>
     <li>Any other strain: before a claim about one copy, check that your strain has it. The catalogue's positions are on mm9, so lift them to mm10 first (UCSC liftOver), or test the copy by PCR or in your own DNA sequencing.</li>
     <li>Comparing two strains at the subfamily level: part of a difference can be copy number. BALB/cJ has 1,097 IAP copies the reference lacks and lacks 755 it has, so its IAP count includes copies a C57BL/6J sample does not have. At the copy level, a copy that one strain lacks reads as switched off.</li>
     <li>To see the extra copies, sequence your strain's DNA and call insertions; Nellåker et al. used read pairs with one end anchored next to the insertion (RetroSeq). Long reads find more: "long-read sequencing can significantly improve the detection of polymorphic TEs" (Lanciano and Cristofari, p. 733). Assembled genomes now exist for 16 strains (Lilue et al. 2018), but long repeats in them are incomplete: "the total sequence lengths are consistently shorter than GRCm38".</li>

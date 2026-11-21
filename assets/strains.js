@@ -116,7 +116,7 @@
   // ---- where the reads go (SVG diagram, fixed coordinates) ----
   var LISTS = {
     mouse: [
-      'Reads from inside the copy also fit other copies of the same family, so the aligner places them on those copies, or drops them if they fit too many places (<a href="multimap.html">One read, many places</a>).',
+      'Reads from inside the copy also fit other copies of the same family, so the aligner places them on those copies, or drops them if they fit too many places (<a href="multimap.html">Reads that fit many copies</a>).',
       'Reads that run from the copy into the DNA beside it fit the reference only in part; the aligner trims the part that does not fit, or drops the read.',
       'No row of the repeat table names this copy, so no count can report it. Its RNA is credited to other copies or lost.'
     ],

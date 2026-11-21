@@ -5,18 +5,18 @@
 (function () {
   'use strict';
   var LESSONS = [
-    { href: 'names.html', title: 'Three names' },
-    { href: 'ltr.html', title: 'Body and ends' },
-    { href: 'copying.html', title: 'How copies are made' },
-    { href: 'zoos.html', title: 'Two zoos' },
-    { href: 'strains.html', title: 'Not in the reference' },
-    { href: 'multimap.html', title: 'One read, many places' },
-    { href: 'tools.html', title: 'Counting tools' },
-    { href: 'copies.html', title: 'Which copies' },
-    { href: 'units.html', title: 'Rows or subfamilies' },
-    { href: 'passenger.html', title: 'Passenger or driver' },
-    { href: 'silencing.html', title: 'What keeps copies silent' },
-    { href: 'checklist.html', title: 'Before you show it' }
+    { href: 'names.html', title: 'Class, family, subfamily' },
+    { href: 'ltr.html', title: 'LTR ends and -int bodies' },
+    { href: 'copying.html', title: 'How repeats copy and break' },
+    { href: 'zoos.html', title: 'Mouse versus human repeats' },
+    { href: 'strains.html', title: 'Repeats across mouse strains' },
+    { href: 'multimap.html', title: 'Reads that fit many copies' },
+    { href: 'tools.html', title: 'How counting tools differ' },
+    { href: 'copies.html', title: 'One copy or all copies' },
+    { href: 'units.html', title: 'Table rows versus subfamilies' },
+    { href: 'passenger.html', title: 'Read-through or own promoter' },
+    { href: 'silencing.html', title: 'How cells keep repeats silent' },
+    { href: 'checklist.html', title: 'Ten checks before reporting' }
   ];
   var here = location.pathname.split('/').pop() || 'index.html';
   var idx = -1;

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>One Read, Many Places</title>
+<title>Reads that fit many copies · Repeat After Me</title>
 <meta name="description" content="Why an aligner throws away reads from the youngest repeats: young copies are nearly identical, so a short read fits many places. A model and real numbers for mouse and human.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="assets/multimap.css?v=a5e22a4e">
 <script src="data/multimap.js?v=ebe6c884" defer></script>
 <script src="assets/multimap.js?v=1891c90f" defer></script>
-<script src="assets/lessonnav.js?v=9f5b4a0c" defer></script>
+<script src="assets/lessonnav.js?v=8114f55d" defer></script>
 </head>
 <body>
 <div class="wrap">
@@ -31,12 +31,12 @@
 
 <header class="lesson">
   <div class="eyebrow">Lesson · Counting</div>
-  <h1>One read, many places</h1>
+  <h1>Reads that fit many copies</h1>
   <p class="lede">Young copies of a repeat are nearly identical. A short read from one copy fits the others equally well, so the aligner cannot tell where it came from, and may throw it away.</p>
 </header>
 
 <section id="model">
-  <h2>A model with made-up copies</h2>
+  <h2>Young versus old copies</h2>
   <p>Made-up copies of one repeat; the first 24 are drawn. Each tick is a letter where a copy differs from the original sequence. The blue band is one read taken from copy 1. Copies that match the read letter for letter light up: those are the places the read fits.</p>
   <div class="mm-controls">
     <label class="mm-range"><span class="lab">Read length</span><input type="range" id="len" min="36" max="150" step="1" value="100"><output id="lenout">100 bases</output></label>
@@ -100,7 +100,7 @@
     <li>Do not test young subfamilies on unique reads alone. Keeping only MAPQ 255 does this, and so does featureCounts with its default settings, which do not count multi-mapping reads at all.</li>
     <li>Let the aligner keep more places. The TEtranscripts authors report that keeping up to 100 alignments per read is a good compromise between file size and recovering multi-mappers; with STAR they set <span class="mono">--outFilterMultimapNmax</span> and <span class="mono">--winAnchorMultimapNmax</span> both to 100. In the runs above, raising both limits rescues the reads that fit too many places, but most never-aligned reads of the youngest subfamilies stay never aligned, because their anchors sit in more than 100 places.</li>
     <li>Read the "unmapped: other" line in Log.final.out. It counts reads STAR never tried because of the anchor limit, along with bad reads such as adapter dimers or contamination, so a large value can come from young repeats as well as from poor sequencing. To tell the two apart, align again with a higher <span class="mono">--winAnchorMultimapNmax</span> and see whether the line shrinks.</li>
-    <li>Then count the multi-mappers on purpose. Either add them up per subfamily, where it does not matter which copy a read came from (TEtranscripts does this), or share each read out between its places (featureCounts <span class="mono">-M --fraction</span> gives each place 1/n of a read; other tools estimate the split from the unique reads, compared in <a href="tools.html">Counting tools</a>).</li>
+    <li>Then count the multi-mappers on purpose. Either add them up per subfamily, where it does not matter which copy a read came from (TEtranscripts does this), or share each read out between its places (featureCounts <span class="mono">-M --fraction</span> gives each place 1/n of a read; other tools estimate the split from the unique reads, compared in <a href="tools.html">How counting tools differ</a>).</li>
     <li>Name a single copy only when its reads fit that copy alone. A read that fits 500 copies tells you the subfamily is expressed and nothing about which copy.</li>
   </ol>
 </section>
@@ -110,7 +110,7 @@
     <div>STAR rules from the STAR source code, release 2.7.11b: <a class="mono" href="https://github.com/alexdobin/STAR/blob/2.7.11b/source/parametersDefault">parametersDefault</a> (outFilterMultimapNmax 10, outFilterMultimapScoreRange 1, outSAMmapqUnique 255) and <a class="mono" href="https://github.com/alexdobin/STAR/blob/2.7.11b/source/ReadAlign_alignBAM.cpp">ReadAlign_alignBAM.cpp</a> (MAPQ 3, 1, 0 for 2, 3–4, 5 or more places).</div>
     <div>TEtranscripts: Jin Y, Tam OH, Paniagua E, Hammell M (2015) Bioinformatics 31:3593–9; settings from the <a href="https://github.com/mhammell-laboratory/TEtranscripts">TEtranscripts README</a>. featureCounts multi-mapping options: <a href="https://github.com/ShiLab-Bioinformatics/subread/tree/master/doc">Subread users guide</a>.</div>
     <div>Real data: for every subfamily covering at least 1,000 bases (Simple_repeat and Low_complexity left out), 2,000 perfect single-end reads were cut from the primary chromosomes, each centred on a random base of the subfamily's rows (so near the edge of a short row a read runs into neighbouring DNA), and aligned with STAR 2.7.11b to indexes built from the GENCODE primary assemblies (no alternate haplotypes; chromosome lengths identical to the UCSC assemblies). Totals agree with STAR's Log.final.out in every run, and reads placed in one place landed where they were cut (all but 1 of 2,066,035 in mouse at 50 bases). Anchor limit: winAnchorMultimapNmax 50, "max number of loci anchors are allowed to map to", in the same parametersDefault file.</div>
-    <div>Divergence: RepeatMasker milliDiv from the UCSC tables named on <a href="names.html">Three names</a>. Scripts: <a href="prep/rmsk_divergence.py">rmsk_divergence.py</a>, <a href="prep/sim_reads.py">sim_reads.py</a>, <a href="prep/tally_star.py">tally_star.py</a>, <a href="prep/build_multimap_json.py">build_multimap_json.py</a>.</div>
+    <div>Divergence: RepeatMasker milliDiv from the UCSC tables named on <a href="names.html">Class, family, subfamily</a>. Scripts: <a href="prep/rmsk_divergence.py">rmsk_divergence.py</a>, <a href="prep/sim_reads.py">sim_reads.py</a>, <a href="prep/tally_star.py">tally_star.py</a>, <a href="prep/build_multimap_json.py">build_multimap_json.py</a>.</div>
   </div>
   <div>Made by Samuel Ahuno. Colours: Okabe-Ito palette, colour-blind safe.</div>
 </footer>

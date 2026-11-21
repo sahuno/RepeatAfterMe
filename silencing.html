@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>What Keeps Copies Silent</title>
+<title>How cells keep repeats silent · Repeat After Me</title>
 <meta name="description" content="In mouse cells, what stops transposon copies from being read into RNA, and which families switch on when SETDB1, KAP1, DNA methylation or the piRNA pathway is removed.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="assets/multimap.css?v=a5e22a4e">
 <link rel="stylesheet" href="assets/silencing.css?v=af4600ac">
 <script src="assets/silencing.js?v=ff0cf473" defer></script>
-<script src="assets/lessonnav.js?v=9f5b4a0c" defer></script>
+<script src="assets/lessonnav.js?v=8114f55d" defer></script>
 </head>
 <body>
 <div class="wrap">
@@ -31,12 +31,12 @@
 
 <header class="lesson">
   <div class="eyebrow">Lesson · Interpretation</div>
-  <h1>What keeps copies silent</h1>
+  <h1>How cells keep repeats silent</h1>
   <p class="lede">In mouse cells, what stops transposon copies from being read into RNA, and which families switch on when one of those brakes is removed? Silent here means the copy makes little or no RNA. Cells use more than one brake, which brake matters depends on the cell, and so each knockout wakes its own set of families.</p>
 </header>
 
 <section id="brakes">
-  <h2>The brakes</h2>
+  <h2>Silencing pathways</h2>
   <p>DNA in the nucleus is wrapped around histone proteins. A chemical tag on a histone or on the DNA itself can keep a stretch from being read. The tags that silence transposons come from a chain of proteins.</p>
   <dl class="brk">
     <dt>KRAB zinc-finger proteins</dt>
@@ -69,7 +69,7 @@
 </section>
 
 <section id="cells">
-  <h2>It depends on the cell</h2>
+  <h2>Why cell type matters</h2>
   <ol class="fixlist">
     <li>Embryonic stem cells and the early embryo: a pathway "involving KAP1 and ESET/ESET-mediated H3K9me3 is required for proviral silencing during the period early in embryogenesis when DNA methylation is dynamically reprogrammed" (Matsui et al.; ESET is another name for SETDB1).</li>
     <li>Body cells: "DNA methylation may be critical for silencing of these ERVs in somatic cells and at specific stages in germline development" (Karimi et al., citing Walsh et al. 1998, whose title reads "Transcription of IAP endogenous retroviruses is constrained by cytosine methylation").</li>
@@ -82,9 +82,9 @@
   <h2>Reading a knockout's RNA-seq</h2>
   <ol class="fixlist">
     <li>Expect ERVs, not L1, after losing SETDB1 or KAP1. The families that rise tell you which brake was holding them; a rise in L1 after SETDB1 loss would be unexpected from these studies.</li>
-    <li>Expect few copies of each family to wake. 4% to 20% of copies, in the ES cell experiment above: a subfamily's fold change averages the woken copies with many still silent ones (<a href="copies.html">Which copies</a>).</li>
-    <li>Check for genes switched on by the woken copies. In SETDB1-knockout ES cells, "~15% of up-regulated genes are induced in association with de-repression of promoter proximal ERVs, half in the context of 'chimaeric' transcripts that initiate within these retroelements and splice to genic exons" (Karimi et al.). Those reads cover both the ERV and the gene (<a href="passenger.html">Passenger or driver</a>).</li>
-    <li>Use names your source can be matched to. Papers write GLN or MMERGLN, ERVK10C or MMERVK10C, IAP-d or IAPE-z; the mm10 table has its own names (<a href="names.html">Three names</a>). Match by name before you compare your list with theirs.</li>
+    <li>Expect few copies of each family to wake. 4% to 20% of copies, in the ES cell experiment above: a subfamily's fold change averages the woken copies with many still silent ones (<a href="copies.html">One copy or all copies</a>).</li>
+    <li>Check for genes switched on by the woken copies. In SETDB1-knockout ES cells, "~15% of up-regulated genes are induced in association with de-repression of promoter proximal ERVs, half in the context of 'chimaeric' transcripts that initiate within these retroelements and splice to genic exons" (Karimi et al.). Those reads cover both the ERV and the gene (<a href="passenger.html">Read-through or own promoter</a>).</li>
+    <li>Use names your source can be matched to. Papers write GLN or MMERGLN, ERVK10C or MMERVK10C, IAP-d or IAPE-z; the mm10 table has its own names (<a href="names.html">Class, family, subfamily</a>). Match by name before you compare your list with theirs.</li>
   </ol>
 </section>
 

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>How Copies Are Made</title>
+<title>How repeats copy and break · Repeat After Me</title>
 <meta name="description" content="How each class of transposon makes a new copy, and what each way of copying leaves in the mouse genome: L1 copies without their 5′ end, short whole SINEs, ERV bodies missing their middle, and old DNA transposons.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -14,7 +14,7 @@
 <link rel="stylesheet" href="assets/copying.css?v=7146009f">
 <script src="data/copying.js?v=5ae19a0c" defer></script>
 <script src="assets/copying.js?v=8eba9599" defer></script>
-<script src="assets/lessonnav.js?v=9f5b4a0c" defer></script>
+<script src="assets/lessonnav.js?v=8114f55d" defer></script>
 </head>
 <body>
 <div class="wrap">
@@ -32,7 +32,7 @@
 
 <header class="lesson">
   <div class="eyebrow">Lesson · Naming</div>
-  <h1>How copies are made</h1>
+  <h1>How repeats copy and break</h1>
   <p class="lede">How does a transposon make a new copy, and why can most of its copies in the mouse genome not copy again? Each class copies itself its own way, and each way leaves its own kind of wreck. Most L1 copies in mm10 have lost their 5′ end, where the promoter sits; mouse DNA transposons are all old and none still moves.</p>
 </header>
 
@@ -54,13 +54,13 @@
   <figure class="ice">
     <div class="icebox"><svg id="stacksvg" role="img" aria-label="For the picked subfamily: above, the share of insertions that cover each part of the consensus; below, 150 sampled insertions as lines along the consensus. The sentence below gives the numbers."></svg></div>
     <p class="sread" id="sread" aria-live="polite"></p>
-    <figcaption>An insertion is the set of rows RepeatMasker gives one ID (<a href="units.html">Rows or subfamilies</a>). "Has the 3′ end": one of its rows ends within 100 bases of the consensus end; "has the 5′ end": one begins within the first 100. The lines are a fixed random sample of 150 insertions; the percentages use all of them. "% different" is the median over the subfamily's rows.</figcaption>
+    <figcaption>An insertion is the set of rows RepeatMasker gives one ID (<a href="units.html">Table rows versus subfamilies</a>). "Has the 3′ end": one of its rows ends within 100 bases of the consensus end; "has the 5′ end": one begins within the first 100. The lines are a fixed random sample of 150 insertions; the percentages use all of them. "% different" is the median over the subfamily's rows.</figcaption>
   </figure>
   <noscript><p>This figure needs JavaScript.</p></noscript>
   <ul class="picklist">
     <li>L1 copies keep their tail and lose their start. 97.3% of L1Md_T insertions have the 3′ end and 14.7% the 5′ end; for the older L1Md_F2 it is 95.7% and 0.5%. In new insertions, "the vast majority of such inserts being 5′-truncated to varying extents. Although the exact mechanisms underlying this truncation phenomenon remain unclear" (Gagnier et al.). The 3′ end is the part that stays; how far each copy reaches toward the 5′ end varies.</li>
     <li>SINEs are short enough to be copied whole: 99.4% of B1_Mm insertions have both the 5′ and 3′ ends checked here, with a median of 145 of the 147 consensus bases.</li>
-    <li>The IAP body keeps both ends, 82.1% the 5′ end and 85.0% the 3′ end, but a median insertion has 3,833 of 6,481 bases: pieces are missing from the middle. Gagnier et al. name common "partly deleted proviral forms", the best known with a 1.9 kb deletion. The LTRs at each end are separate rows, and many IAPs have kept only one LTR (<a href="ltr.html">Body and ends</a>).</li>
+    <li>The IAP body keeps both ends, 82.1% the 5′ end and 85.0% the 3′ end, but a median insertion has 3,833 of 6,481 bases: pieces are missing from the middle. Gagnier et al. name common "partly deleted proviral forms", the best known with a 1.9 kb deletion. The LTRs at each end are separate rows, and many IAPs have kept only one LTR (<a href="ltr.html">LTR ends and -int bodies</a>).</li>
     <li>DNA transposons such as URR1A are mostly whole, 99.9% with the 5′ end, but old: 15.7% different from their consensus in the median row, against 3.5% for L1Md_T.</li>
   </ul>
 </section>
@@ -81,8 +81,8 @@
 <section id="means">
   <h2>What this means for your analysis</h2>
   <ol class="fixlist">
-    <li>Most L1 rows cannot make their own RNA. Reads on a 5′-truncated L1 come from something else: a gene or a longer transcript running through it (<a href="passenger.html">Passenger or driver</a>). The copies that keep their promoter are few, 2,524 of 17,180 L1Md_T insertions, and they are the hardest to tell apart (<a href="copies.html">Which copies</a>).</li>
-    <li>The copies that can still copy are young, and young copies are nearly identical: L1Md_A rows are a median 1.9% different from their consensus. Reads from them fit many places (<a href="multimap.html">One read, many places</a>).</li>
+    <li>Most L1 rows cannot make their own RNA. Reads on a 5′-truncated L1 come from something else: a gene or a longer transcript running through it (<a href="passenger.html">Read-through or own promoter</a>). The copies that keep their promoter are few, 2,524 of 17,180 L1Md_T insertions, and they are the hardest to tell apart (<a href="copies.html">One copy or all copies</a>).</li>
+    <li>The copies that can still copy are young, and young copies are nearly identical: L1Md_A rows are a median 1.9% different from their consensus. Reads from them fit many places (<a href="multimap.html">Reads that fit many copies</a>).</li>
     <li>L1 copies, and SINEs such as human Alu, end in a run of A bases: Lanciano and Cristofari warn that the oligo(dT) used to select RNA with a poly(A) tail "can potentially pull down DNA fragments with long poly(dA) tracts as found at the 3′ end of many non-long-terminal-repeat retroelements, such as L1, Alu or SVA elements" (p. 726). Expect DNA contamination to show up at their 3′ ends.</li>
     <li>A DNA transposon signal does not mean DNA transposons moved: none is active in mouse, so the reads come from old copies.</li>
   </ol>
@@ -93,7 +93,7 @@
     <div>Gagnier L, Belancio VP, Mager DL (2019) Mouse germ line mutations due to retrotransposon insertions. Mob DNA 10:15. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6466679/">PMC6466679</a>.</div>
     <div>Kazazian HH Jr, Moran JV (2017) Mobile DNA in health and disease. N Engl J Med 377:361–370. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5980640/">PMC5980640</a>.</div>
     <div>Lanciano S, Cristofari G (2020) Measuring and interpreting transposable element expression. Nat Rev Genet 21:721–736. <a href="https://doi.org/10.1038/s41576-020-0251-y">doi:10.1038/s41576-020-0251-y</a>; open author manuscript at <a href="https://inserm.hal.science/inserm-03261002">HAL inserm-03261002</a>. Page numbers are the journal's.</div>
-    <div>Real data: UCSC mm10 RepeatMasker .out files (<a href="https://hgdownload.soe.ucsc.edu/goldenPath/mm10/bigZips/">bigZips</a> chromOut.tar.gz), grouped into insertions as in <a href="units.html">Rows or subfamilies</a>. Script: <a href="prep/q3/build_copying_json.py">build_copying_json.py</a>.</div>
+    <div>Real data: UCSC mm10 RepeatMasker .out files (<a href="https://hgdownload.soe.ucsc.edu/goldenPath/mm10/bigZips/">bigZips</a> chromOut.tar.gz), grouped into insertions as in <a href="units.html">Table rows versus subfamilies</a>. Script: <a href="prep/q3/build_copying_json.py">build_copying_json.py</a>.</div>
   </div>
   <div>Made by Samuel Ahuno. Colours: Okabe-Ito palette, colour-blind safe.</div>
 </footer>

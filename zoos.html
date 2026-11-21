@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Two Zoos</title>
+<title>Mouse versus human repeats · Repeat After Me</title>
 <meta name="description" content="Why mouse repeat results look nothing like human ones: different families, far more young copies in mouse, most of them ERVs, and ERVs that still cause new mutations in mice but not in people.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -14,7 +14,7 @@
 <link rel="stylesheet" href="assets/zoos.css?v=65874199">
 <script src="data/zoo.js?v=6700092e" defer></script>
 <script src="assets/zoos.js?v=74157247" defer></script>
-<script src="assets/lessonnav.js?v=9f5b4a0c" defer></script>
+<script src="assets/lessonnav.js?v=8114f55d" defer></script>
 </head>
 <body>
 <div class="wrap">
@@ -32,7 +32,7 @@
 
 <header class="lesson">
   <div class="eyebrow">Lesson · Naming</div>
-  <h1>Two zoos</h1>
+  <h1>Mouse versus human repeats</h1>
   <p class="lede">Mouse and human carry different repeat families, and mouse has far more young copies, most of them ERVs that still cause new mutations. A mouse analysis that follows a human tutorial meets different names, more reads that fit many places, and copies that differ between strains.</p>
 </header>
 
@@ -49,7 +49,7 @@
   <figure class="ice">
     <div class="zoo" id="zoogrid"></div>
     <div class="zpanel" id="zoopanel" aria-live="polite"></div>
-    <figcaption>Young here means a copy under 3% different from its subfamily's original sequence, counted copy by copy; other pages sort whole subfamilies by their median instead. Young is a guide to recent activity, not proof of it: B2 SINEs caused 7 of the 8 mouse SINE insertion mutations below, yet few B2 bases are in young copies. A marker means the sources below document new insertions of that element; no marker means no case in these sources, not that the element is inactive. Shares of the genome are the same numbers as on <a href="names.html">Three names</a>.</figcaption>
+    <figcaption>Young here means a copy under 3% different from its subfamily's original sequence, counted copy by copy; other pages sort whole subfamilies by their median instead. Young is a guide to recent activity, not proof of it: B2 SINEs caused 7 of the 8 mouse SINE insertion mutations below, yet few B2 bases are in young copies. A marker means the sources below document new insertions of that element; no marker means no case in these sources, not that the element is inactive. Shares of the genome are the same numbers as on <a href="names.html">Class, family, subfamily</a>.</figcaption>
   </figure>
   <noscript><p>This figure needs JavaScript.</p></noscript>
 </section>
@@ -78,8 +78,8 @@
 <section id="analysis">
   <h2>What this means for your analysis</h2>
   <ol class="fixlist">
-    <li>Expect different names. The mouse table has no SVA, no HERV-K and no HERV-H; its only rows named HERV are 630 copies of four ERVL subfamilies such as HERV16-int and HERVL40-int. Its ERVs that still move are IAP, ETn, MLV and their relatives. Mouse B1 is filed in family Alu (<a href="names.html">Three names</a> explains why), and mouse B2 and B4 have no human label at all.</li>
-    <li>Expect more multi-mapping. Young copies are nearly identical, so their reads fit many places (<a href="multimap.html">One read, many places</a>). In the simulated-read test, the 16 young mouse subfamilies kept 50.4% of their reads as unique, the 16 young human ones 65.5% (<a href="tools.html">Counting tools</a>).</li>
+    <li>Expect different names. The mouse table has no SVA, no HERV-K and no HERV-H; its only rows named HERV are 630 copies of four ERVL subfamilies such as HERV16-int and HERVL40-int. Its ERVs that still move are IAP, ETn, MLV and their relatives. Mouse B1 is filed in family Alu (<a href="names.html">Class, family, subfamily</a> explains why), and mouse B2 and B4 have no human label at all.</li>
+    <li>Expect more multi-mapping. Young copies are nearly identical, so their reads fit many places (<a href="multimap.html">Reads that fit many copies</a>). In the simulated-read test, the 16 young mouse subfamilies kept 50.4% of their reads as unique, the 16 young human ones 65.5% (<a href="tools.html">How counting tools differ</a>).</li>
     <li>Expect your strain to differ from the reference. "Like mouse L1s and ERVs, these mouse SINEs are insertionally polymorphic in inbred strains" (Gagnier et al. 2019), and 84% of the IAP mutations with a known strain arose in C3H mice. Copies in your mice can be missing from the C57BL/6 reference, and reference copies can be missing from your mice.</li>
     <li>Do not read a human tutorial's list of active elements as a mouse list. In mouse, the ERVs are the main source of new insertions; in human, they cause none.</li>
   </ol>
@@ -92,7 +92,7 @@
     <div>Goodier JL, Ostertag EM, Du K, Kazazian HH (2001) A novel active L1 retrotransposon subfamily in the mouse. Genome Res 11:1677–1685. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC311137/">PMC311137</a>.</div>
     <div>Brouha B, Schustak J, Badge RM, Lutz-Prigge S, Farley AH, Moran JV, Kazazian HH (2003) Hot L1s account for the bulk of retrotransposition in the human population. Proc Natl Acad Sci USA 100:5280–5285. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC154336/">PMC154336</a>.</div>
     <div>Kazazian HH, Moran JV (2017) Mobile DNA in health and disease. N Engl J Med 377:361–370. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5980640/">PMC5980640</a>.</div>
-    <div>Real data: UCSC RepeatMasker tables for mm10 and hg38, the rows of <a href="names.html">Three names</a>. Scripts: <a href="prep/q6/family_youth.py">family_youth.py</a>, <a href="prep/q6/build_zoo_json.py">build_zoo_json.py</a>. Markers follow the name lookups recorded in build_zoo_json.py: an element is marked only where a RepeatMasker name matches the name a source uses (for example, MusD is not marked, because no source here gives its RepeatMasker name).</div>
+    <div>Real data: UCSC RepeatMasker tables for mm10 and hg38, the rows of <a href="names.html">Class, family, subfamily</a>. Scripts: <a href="prep/q6/family_youth.py">family_youth.py</a>, <a href="prep/q6/build_zoo_json.py">build_zoo_json.py</a>. Markers follow the name lookups recorded in build_zoo_json.py: an element is marked only where a RepeatMasker name matches the name a source uses (for example, MusD is not marked, because no source here gives its RepeatMasker name).</div>
   </div>
   <div>Made by Samuel Ahuno. Colours: Okabe-Ito palette, colour-blind safe.</div>
 </footer>
