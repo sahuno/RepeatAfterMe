@@ -10,10 +10,10 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="assets/site.css?v=87ce601e">
 <link rel="stylesheet" href="assets/names.css?v=cc5955a0">
-<link rel="stylesheet" href="assets/ltr.css?v=16013ced">
+<link rel="stylesheet" href="assets/ltr.css?v=2b8e40eb">
 <script src="data/names.js?v=2d271042" defer></script>
 <script src="data/ltr.js?v=02200172" defer></script>
-<script src="assets/ltr.js?v=e7811d7e" defer></script>
+<script src="assets/ltr.js?v=f6b9a4ec" defer></script>
 <script src="assets/lessonnav.js?v=c02d1bc3" defer></script>
 <style>
 @page { margin: 18mm 16mm 20mm; @bottom-center { content: counter(page) " of " counter(pages); font: 10pt system-ui, sans-serif; color: #555; } }
@@ -38,16 +38,20 @@
   <h1>LTR ends and -int bodies</h1>
   <p class="lede">An endogenous retrovirus (ERV) is an ancient retrovirus that inserted its DNA into a host chromosome. Each full copy (a provirus) is one piece of DNA: a middle body carrying viral genes, flanked by two identical long terminal repeats (LTRs). RepeatMasker splits that copy into separate rows with different names, and many LTRs have lost their body altogether.</p>
   <details class="defbox">
-    <summary>Terms defined in this lesson (9)</summary>
+    <summary>Terms defined in this lesson (11)</summary>
     <dl>
       <dt>Endogenous retrovirus (ERV)</dt>
       <dd>A retrovirus whose DNA integrated into a germline cell and passed down through host generations.</dd>
       <dt>Provirus</dt>
       <dd>One complete retroviral DNA copy in the host genome, made of a 5′ LTR, an internal body, and a 3′ LTR.</dd>
       <dt>Long terminal repeat (LTR)</dt>
-      <dd>The matching DNA sequence at both ends of a provirus. The 5′ (left) LTR acts as the promoter that starts transcription.</dd>
+      <dd>The matching non-coding DNA sequence at both ends of a provirus. The 5′ (left) LTR acts as the promoter that starts transcription, and the 3′ (right) LTR signals where RNA ends.</dd>
       <dt>Internal body (<code>-int</code> or <code>-I</code>)</dt>
-      <dd>The middle section of a provirus that carries viral genes, named with <code>-int</code> or <code>-I</code> in RepeatMasker.</dd>
+      <dd>The middle section of a provirus that carries viral protein-coding genes, named with <code>-int</code> or <code>-I</code> in RepeatMasker.</dd>
+      <dt>Viral genes (<code>gag</code>, <code>pro</code>, <code>pol</code>, <code>env</code>)</dt>
+      <dd>The four classic retroviral coding regions inside a provirus body: structural shell (<code>gag</code>), protease scissors (<code>pro</code>), reverse transcriptase and integrase (<code>pol</code>), and outer membrane spikes (<code>env</code>).</dd>
+      <dt>Polyadenylation (poly-A) signal</dt>
+      <dd>A sequence signal inside the 3′ LTR that tells the cell where to cut the new RNA transcript and add its protective poly(A) tail.</dd>
       <dt>Solo LTR</dt>
       <dd>A single LTR left behind after recombination cuts out the viral body between the two ends.</dd>
       <dt>Recombination</dt>
@@ -77,6 +81,7 @@
     <div class="lnav-body">
       <p class="lnav-h">On this page</p>
       <ol class="lnav-secs">
+        <li><a href="#anatomy">What the ends and body encode</a></li>
         <li><a href="#copy">One copy, several rows</a></li>
         <li><a href="#pairs">Which ends go with which body</a></li>
         <li><a href="#solo">How many ends still have a body</a></li>
@@ -88,6 +93,27 @@
     </div>
   </details>
 </aside>
+
+<section id="anatomy">
+  <h2>What the ends and body encode</h2>
+  <p>The two LTR ends and the middle body do different jobs. Neither LTR encodes a protein; the 5′ LTR acts as a promoter switch to start transcription, and the 3′ LTR marks where the RNA ends. All viral protein-coding genes sit inside the <code>-int</code> body, yet RepeatMasker groups them under one body name without marking gene borders. Click any part below to see what it encodes, or switch to the RNA intermediate view to trace how the provirus produces viral RNA and proteins.</p>
+  <div class="controls">
+    <div class="seg" role="group" aria-label="Anatomy diagram view">
+      <span class="lab">View</span>
+      <button type="button" data-amode="map" aria-pressed="true">Gene map</button>
+      <button type="button" data-amode="rna" aria-pressed="false">RNA intermediate</button>
+    </div>
+    <button type="button" class="reset" id="reset-anat" title="Return to gene map and 5′ LTR">↺ Reset view</button>
+  </div>
+  <div class="controls">
+    <div class="seg" role="group" aria-label="Provirus part" id="anatpills"></div>
+  </div>
+  <figure class="ice">
+    <div class="icebox"><svg id="anatsvg" class="chart" role="img" aria-label="Interactive anatomy of a provirus comparing viral biology (5-prime LTR promoter, gag, pro, pol, env, 3-prime LTR poly-A stop) with genomic DNA RepeatMasker rows and a solo LTR, with an optional RNA intermediate view."></svg></div>
+    <div class="anatread" id="anatread" aria-live="polite"></div>
+    <p class="muted" style="font-size:0.88rem">Internal gene positions are schematic because RepeatMasker annotates only LTR ends versus the <code>-int</code> body. Most genomic ERV copies carry stop codons or deletions that disable translation. Most mouse intracisternal A-particle (IAP) copies also lack an <code>env</code> gene (Gagnier et al. 2019).</p>
+  </figure>
+</section>
 
 <section id="copy">
   <h2>One copy, several rows</h2>

@@ -17,6 +17,7 @@
   function famCol(f) { return FAMCOL[f] || 'var(--f-other)'; }
 
   var S = { sp: 'mouse', d: '200', body: DEF.mouse.body, ltr: DEF.mouse.ltr };
+  var AP = 'ltr5', AM = 'map';
   function sp() { return L.species[S.sp]; }
   function main() { return sp().byD['200']; }
   function cur() { return sp().byD[S.d]; }
@@ -27,6 +28,236 @@
   function fit(s, px) { var max = Math.floor((px - 6) / CH); if (max < 2) return ''; return s.length <= max ? s : s.slice(0, max - 1) + '…'; }
   function put(svg, w, h, html) { svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h); svg.setAttribute('height', h); svg.innerHTML = html; }
   function ucsc(asm, chrom, s, e) { return 'https://genome.ucsc.edu/cgi-bin/hgTracks?db=' + asm + '&position=' + chrom + ':' + (s + 1) + '-' + e; }
+
+  // ---------- 0. what the ends and body encode ----------
+  function anatomyParts() {
+    var isMouse = S.sp === 'mouse';
+    var ltrName = isMouse ? 'IAPLTR1a_Mm (end)' : 'LTR5_Hs (end)';
+    var bodyName = isMouse ? 'IAPEz-int (body)' : 'HERVK-int (body)';
+    return [
+      {
+        id: 'ltr5', name: '5′ LTR', short: '5′ LTR', tiny: '5′', col: 'var(--part-ltr)', ink: 'var(--part-ltr-ink)',
+        kind: 'Non-coding switch (U3 · R · U5)', rm: ltrName,
+        does: 'Does not encode a protein. Its U3 region holds promoter and enhancer switches that recruit host RNA polymerase II to start viral transcription at the U3/R border.',
+        note: 'Even after recombination removes the body, a solo LTR keeps this promoter switch and can activate nearby host genes (Subramanian et al. 2011).'
+      },
+      {
+        id: 'gag', name: 'gag', short: 'gag (shell)', tiny: 'gag', col: 'var(--g-gag)', ink: '#ffffff',
+        kind: 'Structural viral protein', rm: bodyName,
+        does: 'Encodes the Group-specific antigen polyprotein (matrix, capsid, nucleocapsid), which builds the protective protein shell around the viral RNA inside the cell.',
+        note: 'In Setdb1-knockout mouse tumours, intact gag, pol, and env reading frames can translate into viral peptides presented to T cells (Griffin et al. 2021).'
+      },
+      {
+        id: 'pro', name: 'pro', short: 'pro', tiny: 'pro', col: 'var(--g-pro)', ink: '#15181d',
+        kind: 'Viral enzyme (protease)', rm: bodyName,
+        does: 'Encodes the viral protease, molecular scissors that cut newly made Gag and Pol polyproteins into separate working subunits.',
+        note: 'Some retroviruses carry protease in its own reading frame between gag and pol; others translate it at the front of pol.'
+      },
+      {
+        id: 'pol', name: 'pol', short: 'pol (copy & paste)', tiny: 'pol', col: 'var(--g-pol)', ink: '#15181d',
+        kind: 'Viral enzymes (RT · RNase H · integrase)', rm: bodyName,
+        does: 'Encodes reverse transcriptase (copies viral RNA back into DNA), RNase H (clears the RNA template), and integrase (pastes the new DNA copy into a host chromosome).',
+        note: 'Without an intact pol gene, a copy cannot copy itself on its own and must borrow enzymes from an intact copy or stay inactive.'
+      },
+      {
+        id: 'env', name: 'env', short: isMouse ? 'env lost' : 'env (envelope)', tiny: 'env', col: 'var(--g-env)', ink: '#ffffff',
+        kind: isMouse ? 'Usually absent in mouse IAP' : 'Viral surface glycoprotein', rm: bodyName,
+        does: isMouse
+          ? 'In canonical retroviruses, env encodes outer membrane spikes that let viruses exit and enter new cells (Kazazian and Moran 2017). Most mouse IAP copies have lost env, trapping particles inside the cell so they copy strictly intracellularly.'
+          : 'Encodes the envelope surface spikes that let a retrovirus exit and enter new cells (Kazazian and Moran 2017). Human HERV-K (HML-2) copies often keep env sequence, though mutations disable replication.',
+        note: 'Gagnier et al. (2019): "Although ~ 200 IAP sequences (IAPE elements) contain an env gene, most do not. Loss of env and other specific genetic modifications facilitated adoption of an intracellular retrotranspositional life cycle."'
+      },
+      {
+        id: 'ltr3', name: '3′ LTR', short: '3′ LTR', tiny: '3′', col: 'var(--part-ltr)', ink: 'var(--part-ltr-ink)',
+        kind: 'Non-coding stop (U3 · R · U5)', rm: ltrName,
+        does: 'Does not encode a protein. Carries the exact same DNA sequence as the 5′ LTR at integration, yet here its R/U5 border provides the cut and polyadenylation signal that terminates the viral RNA.',
+        note: 'Because the 3′ LTR still carries a U3 promoter, an active 3′ LTR can occasionally drive RNA outward into flanking host DNA.'
+      },
+      {
+        id: 'solo', name: 'Solo LTR', short: 'Solo LTR', tiny: 'LTR', col: 'var(--part-ltr)', ink: 'var(--part-ltr-ink)',
+        kind: 'One end left behind after body loss', rm: ltrName + ' (solo)',
+        does: 'Formed when recombination aligns the 5′ and 3′ LTRs and deletes the entire internal body between them. It cannot make gag, pro, pol, or env proteins.',
+        note: 'Subramanian et al. (2011): "Although solo LTRs have lost the ability to express viral gene products, their inherent promoter activity can affect expression of neighboring genes."'
+      }
+    ];
+  }
+
+  function drawAnatomy() {
+    var svg = $('anatsvg'), box = $('anatread'), pills = $('anatpills');
+    if (!svg || !box || !pills) return;
+    var W = width(svg), isMouse = S.sp === 'mouse', narrow = W < 560;
+    var parts = anatomyParts(), topParts = parts.slice(0, 6);
+    var bodyLabel = isMouse ? 'IAPEz-int' : 'HERVK-int';
+    var leftM = (AM === 'map' && !narrow) ? 116 : (narrow ? 8 : 20);
+    var rightM = narrow ? 8 : 16;
+    var usable = W - leftM - rightM;
+    var wL = Math.max(38, Math.round(usable * (narrow ? 0.13 : 0.11)));
+    var bw = usable - 2 * wL - 10;
+    var fracs = isMouse ? { gag: 0.30, pro: 0.12, pol: 0.42, env: 0.16 } : { gag: 0.24, pro: 0.10, pol: 0.38, env: 0.28 };
+    var x = leftM, pos = {};
+    pos.ltr5 = { x: x, w: wL }; x += wL + 2;
+    pos.gag = { x: x, w: Math.round(bw * fracs.gag) }; x += pos.gag.w + 2;
+    pos.pro = { x: x, w: Math.round(bw * fracs.pro) }; x += pos.pro.w + 2;
+    pos.pol = { x: x, w: Math.round(bw * fracs.pol) }; x += pos.pol.w + 2;
+    pos.env = { x: x, w: Math.max(24, leftM + usable - wL - 2 - x) };
+    pos.ltr3 = { x: leftM + usable - wL, w: wL };
+    var bodyX = pos.gag.x, bodyW = pos.env.x + pos.env.w - pos.gag.x;
+    var L = leftM, R = leftM + usable;
+    var o = [], H = 268;
+
+    if (AM === 'map') {
+      // Concept 1 (default): Editorial left-margin brackets + synteny projection ribbons + recombination loop
+      if (!narrow) {
+        o.push('<path d="M102,16 L96,16 L96,90 L102,90" fill="none" stroke="var(--g-gag)" stroke-width="2" stroke-linecap="round"/>');
+        o.push('<text class="rail" x="88" y="49" text-anchor="end" style="fill:var(--g-gag)">BIOLOGY</text>');
+        o.push('<text class="sm" x="88" y="64" text-anchor="end">switches &amp;</text>');
+        o.push('<text class="sm" x="88" y="77" text-anchor="end">proteins</text>');
+        o.push('<path d="M102,126 L96,126 L96,246 L102,246" fill="none" stroke="var(--part-ltr)" stroke-width="2" stroke-linecap="round"/>');
+        o.push('<text class="rail" x="88" y="176" text-anchor="end" style="fill:var(--part-ltr)">GENOMIC</text>');
+        o.push('<text class="rail" x="88" y="190" text-anchor="end" style="fill:var(--part-ltr)">DNA</text>');
+        o.push('<text class="sm" x="88" y="205" text-anchor="end">RepeatMasker</text>');
+        o.push('<text class="sm" x="88" y="218" text-anchor="end">table rows</text>');
+      } else {
+        o.push('<text class="rail" x="' + L + '" y="14" style="fill:var(--g-gag)">BIOLOGY · SWITCHES &amp; PROTEINS</text>');
+      }
+
+      // Synteny projection ribbons linking functional track -> RepeatMasker DNA rows
+      o.push('<polygon class="beam-ltr" points="' + pos.ltr5.x.toFixed(1) + ',82 ' + (pos.ltr5.x + pos.ltr5.w).toFixed(1) + ',82 ' + (pos.ltr5.x + pos.ltr5.w).toFixed(1) + ',138 ' + pos.ltr5.x.toFixed(1) + ',138"/>');
+      o.push('<polygon class="beam" points="' + bodyX.toFixed(1) + ',82 ' + (bodyX + bodyW).toFixed(1) + ',82 ' + (bodyX + bodyW).toFixed(1) + ',138 ' + bodyX.toFixed(1) + ',138"/>');
+      o.push('<polygon class="beam-ltr" points="' + pos.ltr3.x.toFixed(1) + ',82 ' + (pos.ltr3.x + pos.ltr3.w).toFixed(1) + ',82 ' + (pos.ltr3.x + pos.ltr3.w).toFixed(1) + ',138 ' + pos.ltr3.x.toFixed(1) + ',138"/>');
+
+      // Track 1: Biology (clickable switches & viral coding regions)
+      var pStart = pos.ltr5.x + pos.ltr5.w * 0.52;
+      o.push('<path d="M' + pStart.toFixed(1) + ',48 L' + pStart.toFixed(1) + ',30 L' + (pStart + 24).toFixed(1) + ',30" fill="none" stroke="var(--part-ltr)" stroke-width="1.8"/>');
+      o.push('<polygon points="' + (pStart + 28).toFixed(1) + ',30 ' + (pStart + 21).toFixed(1) + ',26 ' + (pStart + 21).toFixed(1) + ',34" fill="var(--part-ltr)"/>');
+      o.push('<text class="sm" x="' + (pStart + 33).toFixed(1) + '" y="33">' + (narrow ? 'promoter' : 'promoter starts RNA') + '</text>');
+      o.push('<text class="sm" x="' + R.toFixed(1) + '" y="33" text-anchor="end">poly(A) stop</text>');
+      o.push('<line class="dna" x1="' + (L - 6) + '" y1="66" x2="' + (R + 6) + '" y2="66"/>');
+
+      topParts.forEach(function (p) {
+        var b = pos[p.id], on = AP === p.id, dashed = isMouse && p.id === 'env';
+        var lab = b.w < 46 ? p.tiny : (b.w < 120 ? p.name : p.short);
+        o.push('<g class="part' + (on ? ' on' : '') + '" data-ap="' + p.id + '" tabindex="0" role="button" aria-label="' + esc(p.name) + '">' +
+          '<title>' + esc(p.name + ' · ' + p.kind) + '</title>' +
+          '<rect class="box" x="' + b.x.toFixed(1) + '" y="50" width="' + b.w.toFixed(1) + '" height="32" rx="4" fill="' + (dashed ? 'var(--surface)' : p.col) + '"' +
+          (dashed ? ' style="stroke:var(--g-env);stroke-dasharray:4 3;stroke-width:1.6"' : '') + '/>' +
+          '<text class="' + (dashed ? 'sm' : 'inbar') + '"' + (dashed ? '' : ' style="fill:' + p.ink + '"') + ' x="' + (b.x + b.w / 2).toFixed(1) + '" y="70" text-anchor="middle">' + esc(lab) + '</text></g>');
+      });
+
+      // Track 2: Genomic DNA · Intact provirus rows
+      o.push('<text class="hd" x="' + L + '" y="131">' + (narrow ? 'GENOMIC DNA · PROVIRUS (3 ROWS)' : 'INTACT PROVIRUS · FILED AS 3 SEPARATE ROWS') + '</text>');
+      o.push('<line class="dna" x1="' + (L - 6) + '" y1="150" x2="' + (R + 6) + '" y2="150"/>');
+      o.push('<rect x="' + pos.ltr5.x.toFixed(1) + '" y="138" width="' + pos.ltr5.w.toFixed(1) + '" height="24" rx="3" fill="var(--part-ltr)"/>');
+      o.push('<rect x="' + bodyX.toFixed(1) + '" y="138" width="' + bodyW.toFixed(1) + '" height="24" rx="3" fill="var(--part-body)"/>');
+      o.push('<rect x="' + pos.ltr3.x.toFixed(1) + '" y="138" width="' + pos.ltr3.w.toFixed(1) + '" height="24" rx="3" fill="var(--part-ltr)"/>');
+      o.push('<text class="inbar" style="fill:var(--part-ltr-ink)" x="' + (pos.ltr5.x + pos.ltr5.w / 2).toFixed(1) + '" y="154" text-anchor="middle">LTR</text>');
+      o.push('<text class="inbar" style="fill:var(--ink)" x="' + (bodyX + bodyW / 2).toFixed(1) + '" y="154" text-anchor="middle">' + esc(narrow ? bodyLabel : bodyLabel + ' (one body label)') + '</text>');
+      o.push('<text class="inbar" style="fill:var(--part-ltr-ink)" x="' + (pos.ltr3.x + pos.ltr3.w / 2).toFixed(1) + '" y="154" text-anchor="middle">LTR</text>');
+
+      // Recombination loop arc showing body deletion -> Solo LTR
+      var rx1 = pos.ltr5.x + pos.ltr5.w, rx2 = pos.ltr3.x, rmx = (rx1 + rx2) / 2;
+      var arcLbl = narrow ? 'recombination cuts body' : 'recombination loops out the body';
+      var pillW = narrow ? 156 : 216;
+      o.push('<path class="arc" d="M' + rx1.toFixed(1) + ',164 C' + rx1.toFixed(1) + ',190 ' + rx2.toFixed(1) + ',190 ' + rx2.toFixed(1) + ',164"/>');
+      o.push('<rect x="' + (rmx - pillW / 2).toFixed(1) + '" y="173" width="' + pillW + '" height="15" rx="3" fill="var(--surface)"/>');
+      o.push('<text class="sm" x="' + rmx.toFixed(1) + '" y="184" text-anchor="middle">' + arcLbl + '</text>');
+
+      // Track 3: Solo LTR (clickable)
+      o.push('<text class="hd" x="' + L + '" y="210">' + (narrow ? 'SOLO LTR · 1 ROW (NO BODY)' : 'SOLO LTR · FILED AS 1 ROW (NO BODY LEFT)') + '</text>');
+      o.push('<line class="dna" x1="' + (L - 6) + '" y1="229" x2="' + (R + 6) + '" y2="229"/>');
+      o.push('<g class="part' + (AP === 'solo' ? ' on' : '') + '" data-ap="solo" tabindex="0" role="button" aria-label="Solo LTR">' +
+        '<title>Solo LTR · One end left behind after body loss</title>' +
+        '<rect class="box" x="' + pos.ltr5.x.toFixed(1) + '" y="216" width="' + pos.ltr5.w.toFixed(1) + '" height="26" rx="3" fill="var(--part-ltr)"/>' +
+        '<text class="inbar" style="fill:var(--part-ltr-ink)" x="' + (pos.ltr5.x + pos.ltr5.w / 2).toFixed(1) + '" y="233" text-anchor="middle">LTR</text></g>');
+      o.push('<text class="sm" x="' + L + '" y="258">' + (narrow ? 'Keeps promoter switch; no viral proteins' : 'Keeps promoter switch; zero viral protein genes') + '</text>');
+      H = 268;
+    } else {
+      // Concept 2 (toggle): Central Dogma horizon, RNA transcript & rounded protein pills above, flat DNA rows below
+      o.push('<text class="rail" x="' + L + '" y="16" style="fill:var(--g-gag)">' + (narrow ? '▲ RNA TRANSCRIPT &amp; VIRAL PROTEINS' : '▲ WHAT THE PROVIRUS MAKES · RNA TRANSCRIPT &amp; VIRAL PROTEINS') + '</text>');
+
+      // Rounded protein pills floating above the RNA transcript
+      parts.slice(1, 5).forEach(function (p) {
+        var b = pos[p.id], on = AP === p.id, dashed = isMouse && p.id === 'env';
+        var lab = b.w < 46 ? p.tiny : (b.w < 120 ? p.name : p.short);
+        o.push('<g class="part' + (on ? ' on' : '') + '" data-ap="' + p.id + '" tabindex="0" role="button" aria-label="' + esc(p.name) + '">' +
+          '<title>' + esc(p.name + ' · ' + p.kind) + '</title>' +
+          '<rect class="box" x="' + (b.x + 1.5).toFixed(1) + '" y="30" width="' + Math.max(20, b.w - 3).toFixed(1) + '" height="30" rx="15" fill="' + (dashed ? 'var(--surface)' : p.col) + '"' +
+          (dashed ? ' style="stroke:var(--g-env);stroke-dasharray:4 3;stroke-width:1.6"' : '') + '/>' +
+          '<text class="' + (dashed ? 'sm' : 'inbar') + '"' + (dashed ? '' : ' style="fill:' + p.ink + '"') + ' x="' + (b.x + b.w / 2).toFixed(1) + '" y="49" text-anchor="middle">' + esc(lab) + '</text></g>');
+      });
+
+      // Wavy single-stranded RNA intermediate transcript from 5' LTR start to 3' LTR poly-A tail
+      var tx1 = pos.ltr5.x + pos.ltr5.w * 0.55, tx2 = pos.ltr3.x + pos.ltr3.w * 0.45;
+      var waveD = 'M' + tx1.toFixed(1) + ',78', half = 9, amp = 3.4, dir = -1;
+      for (var wx = tx1; wx + half <= tx2; wx += half) {
+        var mid = wx + half / 2, nxt = wx + half;
+        waveD += ' Q' + mid.toFixed(1) + ',' + (78 + dir * amp).toFixed(1) + ' ' + nxt.toFixed(1) + ',78';
+        dir = -dir;
+      }
+      if (wx < tx2) waveD += ' L' + tx2.toFixed(1) + ',78';
+      o.push('<path d="' + waveD + '" fill="none" stroke="var(--ink-2)" stroke-width="2" stroke-linecap="round"/>');
+      o.push('<circle cx="' + tx1.toFixed(1) + '" cy="78" r="4" fill="var(--part-ltr)"/>');
+      o.push('<text class="sm" x="' + L + '" y="95">' + (narrow ? 'RNA start (5′ LTR)' : 'RNA start (5′ LTR promoter)') + '</text>');
+      o.push('<text class="inbar" style="fill:var(--part-ltr);font-family:var(--mono);font-size:10.5px" x="' + R.toFixed(1) + '" y="95" text-anchor="end">' + (narrow ? 'AAA · poly(A)' : 'AAAAAA · 3′ poly(A) tail') + '</text>');
+
+      // Horizon divider rule
+      o.push('<line x1="2" y1="112" x2="' + (W - 2) + '" y2="112" stroke="var(--rule)" stroke-width="1.5"/>');
+      o.push('<text class="rail" x="' + L + '" y="130" style="fill:var(--part-ltr)">' + (narrow ? '▼ GENOMIC DNA · REPEATMASKER ROWS' : '▼ HOW IT SITS IN GENOMIC DNA · REPEATMASKER TABLE ROWS') + '</text>');
+
+      // Dotted vertical connectors from DNA LTRs up to the RNA start and poly-A stop
+      o.push('<line x1="' + tx1.toFixed(1) + '" y1="84" x2="' + tx1.toFixed(1) + '" y2="152" stroke="var(--part-ltr)" stroke-width="1.3" stroke-dasharray="3 3"/>');
+      o.push('<line x1="' + tx2.toFixed(1) + '" y1="84" x2="' + tx2.toFixed(1) + '" y2="152" stroke="var(--part-ltr)" stroke-width="1.3" stroke-dasharray="3 3"/>');
+
+      // DNA Row 1: Whole Provirus (flat blocks, LTR ends clickable)
+      o.push('<text class="sm" x="' + L + '" y="147">Intact provirus (3 rows)</text>');
+      o.push('<line class="dna" x1="' + (L - 6) + '" y1="166" x2="' + (R + 6) + '" y2="166"/>');
+      o.push('<g class="part' + (AP === 'ltr5' ? ' on' : '') + '" data-ap="ltr5" tabindex="0" role="button" aria-label="5′ LTR">' +
+        '<title>5′ LTR · Promoter switch</title>' +
+        '<rect class="box" x="' + pos.ltr5.x.toFixed(1) + '" y="154" width="' + pos.ltr5.w.toFixed(1) + '" height="24" rx="2" fill="var(--part-ltr)"/>' +
+        '<text class="inbar" style="fill:var(--part-ltr-ink)" x="' + (pos.ltr5.x + pos.ltr5.w / 2).toFixed(1) + '" y="170" text-anchor="middle">' + (narrow ? '5′' : '5′ LTR') + '</text></g>');
+      o.push('<rect x="' + bodyX.toFixed(1) + '" y="154" width="' + bodyW.toFixed(1) + '" height="24" rx="2" fill="var(--part-body)"/>');
+      o.push('<text class="inbar" style="fill:var(--ink)" x="' + (bodyX + bodyW / 2).toFixed(1) + '" y="170" text-anchor="middle">' + esc(narrow ? bodyLabel : bodyLabel + ' · RepeatMasker body row') + '</text>');
+      o.push('<g class="part' + (AP === 'ltr3' ? ' on' : '') + '" data-ap="ltr3" tabindex="0" role="button" aria-label="3′ LTR">' +
+        '<title>3′ LTR · Poly(A) stop</title>' +
+        '<rect class="box" x="' + pos.ltr3.x.toFixed(1) + '" y="154" width="' + pos.ltr3.w.toFixed(1) + '" height="24" rx="2" fill="var(--part-ltr)"/>' +
+        '<text class="inbar" style="fill:var(--part-ltr-ink)" x="' + (pos.ltr3.x + pos.ltr3.w / 2).toFixed(1) + '" y="170" text-anchor="middle">' + (narrow ? '3′' : '3′ LTR') + '</text></g>');
+
+      // DNA Row 2: Solo LTR (clickable, dashed excised body)
+      o.push('<text class="sm" x="' + L + '" y="200">Solo LTR after recombination (1 row, body excised)</text>');
+      o.push('<line class="dna" x1="' + (L - 6) + '" y1="218" x2="' + (pos.ltr5.x + pos.ltr5.w + 8).toFixed(1) + '" y2="218"/>');
+      o.push('<line class="dna" x1="' + (bodyX + bodyW + 4).toFixed(1) + '" y1="218" x2="' + (R + 6) + '" y2="218"/>');
+      o.push('<g class="part' + (AP === 'solo' ? ' on' : '') + '" data-ap="solo" tabindex="0" role="button" aria-label="Solo LTR">' +
+        '<title>Solo LTR · One end left behind after body loss</title>' +
+        '<rect class="box" x="' + pos.ltr5.x.toFixed(1) + '" y="206" width="' + pos.ltr5.w.toFixed(1) + '" height="24" rx="2" fill="var(--part-ltr)"/>' +
+        '<text class="inbar" style="fill:var(--part-ltr-ink)" x="' + (pos.ltr5.x + pos.ltr5.w / 2).toFixed(1) + '" y="222" text-anchor="middle">LTR</text></g>');
+      o.push('<rect x="' + bodyX.toFixed(1) + '" y="206" width="' + bodyW.toFixed(1) + '" height="24" rx="2" fill="var(--bg)" stroke="var(--rule)" stroke-dasharray="4 3"/>');
+      o.push('<text class="sm" x="' + (bodyX + bodyW / 2).toFixed(1) + '" y="222" text-anchor="middle">' + (narrow ? 'body deleted · no viral genes' : 'body deleted · no gag, pro, pol, or env') + '</text>');
+      H = 242;
+    }
+
+    put(svg, W, H, o.join(''));
+    Array.prototype.forEach.call(svg.querySelectorAll('[data-ap]'), function (g) {
+      g.addEventListener('click', function () { AP = g.getAttribute('data-ap'); drawAnatomy(); });
+      g.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); AP = g.getAttribute('data-ap'); drawAnatomy(); } });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-amode]'), function (b) {
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-amode') === AM));
+    });
+
+    pills.innerHTML = '<span class="lab">Part</span>' + parts.map(function (p) {
+      return '<button type="button" data-apill="' + p.id + '" aria-pressed="' + String(AP === p.id) + '">' + esc(p.name) + '</button>';
+    }).join('');
+    Array.prototype.forEach.call(pills.querySelectorAll('[data-apill]'), function (b) {
+      b.addEventListener('click', function () { AP = b.getAttribute('data-apill'); drawAnatomy(); });
+    });
+
+    var curPart = parts.filter(function (p) { return p.id === AP; })[0] || parts[0];
+    box.style.borderLeftColor = curPart.col;
+    box.innerHTML =
+      '<div class="rhead"><span class="rtitle">' + esc(curPart.name) + ' · ' + esc(curPart.kind) + '</span><span class="rpill">RepeatMasker: ' + esc(curPart.rm) + '</span></div>' +
+      '<p class="rbody">' + esc(curPart.does) + '</p>' +
+      '<p class="rmeta">' + esc(curPart.note) + '</p>';
+  }
 
   // ---------- 1. one copy, three rows ----------
   function drawCopy() {
@@ -285,6 +516,7 @@
     });
     s.push('<div>Copies rebuilt by position with <a href="prep/ltr_structure.py">ltr_structure.py</a> (rule in its header); the two ends compared with <a href="prep/ltr_pair_identity.py">ltr_pair_identity.py</a> using sequence from the <a href="https://api.genome.ucsc.edu/">UCSC REST API</a>; page data built by <a href="prep/build_ltr_json.py">build_ltr_json.py</a>.</div>');
     s.push('<div>Quotes and the HML-2 count: Subramanian RP, Wildschutte JH, Russo C, Coffin JM. <a href="https://doi.org/10.1186/1742-4690-8-90">Identification, characterization, and comparative genomic distribution of the HERV-K (HML-2) group of human endogenous retroviruses</a>. Retrovirology 2011;8:90.</div>');
+    s.push('<div>ERV coding genes and IAP env loss: Gagnier L, Belancio VP, Mager DL (2019) Mouse germ line mutations due to retrotransposon insertions. Mob DNA 10:15. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6466679/">PMC6466679</a>; Kazazian HH Jr, Moran JV (2017) Mobile DNA in health and disease. N Engl J Med 377:361–370. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5980640/">PMC5980640</a>; Griffin GK et al. (2021) Nature 595:309–314. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9166167/">PMC9166167</a>.</div>');
     $('sources').innerHTML = s.join('');
   })();
 
@@ -292,7 +524,7 @@
   function render() {
     Array.prototype.forEach.call(document.querySelectorAll('[data-sp]'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-sp') === S.sp)); });
     fillBodyPick(); fillLtrPick();
-    drawCopy(); drawFlank(); drawSolo(); drawAge(); drawRoles();
+    drawAnatomy(); drawCopy(); drawFlank(); drawSolo(); drawAge(); drawRoles();
     try {
       var u = new URLSearchParams();
       if (S.sp !== 'mouse') u.set('sp', S.sp);
@@ -320,13 +552,18 @@
     if (p.ltr && main().roles[p.ltr]) S.ltr = p.ltr;
     render();
   }
-  function reset() { S = { sp: 'mouse', d: '200', body: DEF.mouse.body, ltr: DEF.mouse.ltr }; S.ltr = bestLtr(S.body) || S.ltr; render(); }
+  function reset() { S = { sp: 'mouse', d: '200', body: DEF.mouse.body, ltr: DEF.mouse.ltr }; S.ltr = bestLtr(S.body) || S.ltr; AP = 'ltr5'; AM = 'map'; render(); }
 
   Array.prototype.forEach.call(document.querySelectorAll('[data-sp]'), function (b) { b.addEventListener('click', function () { set({ sp: b.getAttribute('data-sp') }); }); });
   Array.prototype.forEach.call(document.querySelectorAll('[data-d]'), function (b) { b.addEventListener('click', function () { set({ d: b.getAttribute('data-d') }); }); });
   $('bodypick').addEventListener('change', function () { set({ body: this.value }); });
   $('ltrpick').addEventListener('change', function () { set({ ltr: this.value }); });
   $('reset').addEventListener('click', reset);
+  var rAnat = $('reset-anat');
+  if (rAnat) rAnat.addEventListener('click', function () { AP = 'ltr5'; AM = 'map'; drawAnatomy(); });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-amode]'), function (b) {
+    b.addEventListener('click', function () { AM = b.getAttribute('data-amode'); drawAnatomy(); });
+  });
 
   var q = new URLSearchParams(location.search);
   S.sp = q.get('sp') === 'human' ? 'human' : 'mouse';

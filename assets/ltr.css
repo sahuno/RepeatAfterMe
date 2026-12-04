@@ -2,9 +2,10 @@
 :root {
   --f-ERVK: #009E73; --f-ERV1: #0072B2; --f-ERVL: #D55E00; --f-MaLR: #CC79A7; --f-other: #a3a9b3;
   --part-ltr: #00785a; --part-ltr-ink: #ffffff; --part-body: #6cc5a8; --part-one: #a8dcc9; --part-none: #c9ced6;
+  --g-gag: #0072B2; --g-pro: #56B4E9; --g-pol: #E69F00; --g-env: #CC79A7;
 }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --f-MaLR: #C06D9E; --f-other: #6b727d; --part-ltr: #2fbf94; --part-ltr-ink: #15181d; --part-body: #1f7a5e; --part-one: #2a5a4b; --part-none: #3a4049; } }
-:root[data-theme="dark"] { --f-MaLR: #C06D9E; --f-other: #6b727d; --part-ltr: #2fbf94; --part-ltr-ink: #15181d; --part-body: #1f7a5e; --part-one: #2a5a4b; --part-none: #3a4049; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --f-MaLR: #C06D9E; --f-other: #6b727d; --part-ltr: #2fbf94; --part-ltr-ink: #15181d; --part-body: #1f7a5e; --part-one: #2a5a4b; --part-none: #3a4049; --g-gag: #4ca3dd; --g-pro: #6ec4f0; --g-pol: #f0ab24; --g-env: #d68ab5; } }
+:root[data-theme="dark"] { --f-MaLR: #C06D9E; --f-other: #6b727d; --part-ltr: #2fbf94; --part-ltr-ink: #15181d; --part-body: #1f7a5e; --part-one: #2a5a4b; --part-none: #3a4049; --g-gag: #4ca3dd; --g-pro: #6ec4f0; --g-pol: #f0ab24; --g-env: #d68ab5; }
 
 .stickybar { position: sticky; top: 0; z-index: 10; background: var(--bg); padding: 8px 0; border-bottom: 1px solid var(--rule); }
 select { font: 0.9rem var(--mono); color: var(--ink); background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 5px 8px; max-width: 100%; }
@@ -47,3 +48,19 @@ ul.takeaways li { color: var(--ink); }
 ul.takeaways .q { color: var(--ink-2); font-style: italic; }
 ul.caveats { margin: -8px 0 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 4px; font-size: 0.9rem; color: var(--muted); }
 section[id] { scroll-margin-top: 64px; } /* clear the sticky species bar when jumping from the menu */
+
+/* Provirus functional anatomy cartoon (#anatomy) */
+svg#anatsvg text.rail { font-family: var(--display); font-weight: 700; font-size: 10.5px; letter-spacing: 0.07em; }
+svg#anatsvg text.inbar { font-family: var(--display); font-weight: 700; font-size: 11.5px; pointer-events: none; }
+svg#anatsvg .beam { fill: var(--part-body); fill-opacity: 0.13; }
+svg#anatsvg .beam-ltr { fill: var(--part-ltr); fill-opacity: 0.11; }
+svg#anatsvg .arc { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 4 3; }
+svg#anatsvg .part { cursor: pointer; }
+svg#anatsvg .part rect.box { stroke: transparent; stroke-width: 2; }
+svg#anatsvg .part:hover rect.box, svg#anatsvg .part.on rect.box { stroke: var(--ink); stroke-width: 2.2; }
+.anatread { background: var(--surface); border: 1px solid var(--rule); border-left: 4px solid var(--part-ltr); border-radius: 6px; padding: 12px 16px; display: flex; flex-direction: column; gap: 6px; }
+.anatread .rhead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; }
+.anatread .rtitle { font-family: var(--display); font-weight: 700; font-size: 1rem; color: var(--ink); }
+.anatread .rpill { font-family: var(--mono); font-size: 0.78rem; color: var(--muted); background: var(--bg); border: 1px solid var(--rule); border-radius: 999px; padding: 2px 9px; }
+.anatread .rbody { font-size: 0.94rem; color: var(--ink); }
+.anatread .rmeta { font-size: 0.88rem; color: var(--ink-2); }
