@@ -4,17 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Table rows versus subfamilies · Repeat After Me</title>
-<meta name="description" content="Why one subfamily fills thousands of rows of the mm10 repeat table, how rows group into insertions, and what changes when you test rows instead of subfamilies.">
+<meta name="description" content="Why one repeat subfamily fills thousands of rows of the mouse mm10 RepeatMasker table, how rows group into insertions, and what changes when you test rows instead of subfamilies.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="assets/site.css?v=87ce601e">
 <link rel="stylesheet" href="assets/names.css?v=cc5955a0">
 <link rel="stylesheet" href="assets/multimap.css?v=111c0817">
-<link rel="stylesheet" href="assets/units.css?v=d9b44c71">
+<link rel="stylesheet" href="assets/units.css?v=cb29c1dc">
 <script src="data/units.js?v=99c4dffb" defer></script>
-<script src="assets/units.js?v=a17ff12d" defer></script>
+<script src="assets/units.js?v=18e3f377" defer></script>
 <script src="assets/lessonnav.js?v=c02d1bc3" defer></script>
+<style>
+@page { margin: 18mm 16mm 20mm; @bottom-center { content: counter(page) " of " counter(pages); font: 10pt system-ui, sans-serif; color: #555; } }
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -31,71 +34,117 @@
 </nav>
 
 <header class="lesson">
-  <div class="eyebrow">Lesson · Counting</div>
+  <div class="eyebrow">Lesson 09 · Counting</div>
   <h1>Table rows versus subfamilies</h1>
-  <p class="lede">Why does one subfamily fill thousands of rows of the mm10 repeat table, and do you test rows or subfamilies? A row is a piece of one insertion, and one insertion can be several rows. Testing subfamilies gives about a thousand tests that lose where the RNA came from; testing rows keeps the place but gives millions of features, most with no reads and several per insertion.</p>
+  <p class="lede">Open the mouse reference genome (mm10) repeat table and a single subfamily such as L1Md_T fills 23,639 rows. Each row is one continuous piece of DNA, and a single genomic insertion often breaks into several rows. Testing subfamilies runs about a thousand tests that lose where the RNA came from. Testing rows keeps the location, yet creates millions of features, most with zero reads and several belonging to the same insertion.</p>
+  <details class="defbox">
+    <summary>Terms defined in this lesson (7)</summary>
+    <dl>
+      <dt>RepeatMasker row</dt>
+      <dd>One line in the RepeatMasker table, marking one continuous stretch of DNA that matches a repeat consensus sequence.</dd>
+      <dt>Insertion and RepeatMasker ID</dt>
+      <dd>All table rows that share one RepeatMasker identifier (ID), marking its judgement that those pieces belong to a single original element.</dd>
+      <dt>Subfamily</dt>
+      <dd>One repeat name, such as L1Md_T or IAPEz-int, shared by every related copy across the genome.</dd>
+      <dt>Consensus sequence</dt>
+      <dd>The reconstructed original DNA sequence of a repeat subfamily before individual copies accumulated mutations.</dd>
+      <dt>Log scale</dt>
+      <dd>A bar scale where each equal step to the right multiplies the count by ten, letting counts from 4 to 3.6 million fit together.</dd>
+      <dt>Multiple testing adjustment</dt>
+      <dd>A statistical correction applied when running thousands or millions of tests at once, which lowers statistical power.</dd>
+      <dt>Distance merging</dt>
+      <dd>Joining neighbouring repeat rows into one copy when the gap between them falls below a chosen limit, such as 1,000 base pairs (bp).</dd>
+    </dl>
+  </details>
 </header>
 
+<aside class="lnav" id="toc" aria-label="Lesson menu">
+  <button type="button" id="tochide" class="toc-btn" aria-controls="toc" aria-label="Hide contents" title="Hide contents"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2.5" y="4" width="15" height="12" rx="3"/><path d="M7 7.5v5" stroke-linecap="round"/></svg></button>
+  <details>
+    <summary>Contents</summary>
+    <div class="lnav-body">
+      <p class="lnav-h">On this page</p>
+      <ol class="lnav-secs">
+        <li><a href="#row">What one RepeatMasker row is</a></li>
+        <li><a href="#insertion">One insertion, several rows</a></li>
+        <li><a href="#size">How big the mouse mm10 table is</a></li>
+        <li><a href="#test">Which unit to test</a></li>
+      </ol>
+      <p class="lnav-h">Lessons</p>
+      <ol class="lnav-lessons"></ol>
+    </div>
+  </details>
+</aside>
+
 <section id="row">
-  <h2>What one row is</h2>
-  <p>RepeatMasker, the program that made the table, writes one line for each stretch of DNA that matches one repeat's consensus (the reconstructed original sequence). Its help page shows why one element can take several lines: "This is a sequence in which a Tigger1 DNA transposon has integrated into a MER7 DNA transposon copy. Subsequently two Alus integrated in the Tigger1 sequence." The Tigger1 appears as three lines, cut apart by the two Alus, and the MER7A as two, on either side of the Tigger1.</p>
-  <p>RepeatMasker's output files carry an ID column for this: "Fragments of a single element, separated from each other by subsequent insertions of other elements, deletions or recombinations, carry the same number" (RepeatMasker help text). The UCSC table keeps the rows, but its id column does not hold these numbers (on chr7 every row has the same id).</p>
+  <h2>What one RepeatMasker row is</h2>
+  <p>RepeatMasker, the program that builds the repeat table, writes one line for each stretch of DNA matching a repeat consensus. A single copy breaks into multiple lines whenever a newer repeat jumps inside it or a piece gets deleted. The RepeatMasker help page gives a concrete example. "This is a sequence in which a Tigger1 DNA transposon has integrated into a MER7 DNA transposon copy. Subsequently two Alus integrated in the Tigger1 sequence." In the table, the Tigger1 copy splits into three rows cut apart by the two Alus. MER7A splits into two rows on either side.</p>
+  <p>RepeatMasker's raw output files include an identifier (ID) column to reconnect split pieces. The RepeatMasker help text explains why. "Fragments of a single element, separated from each other by subsequent insertions of other elements, deletions or recombinations, carry the same number." The University of California, Santa Cruz (UCSC) Genome Browser table keeps those rows, yet its ID column does not preserve RepeatMasker's numbers. On chromosome 7 (chr7), every row in the UCSC table carries the same ID.</p>
   <ul class="picklist">
-    <li>On this page, a row is one line of the table, and an insertion is the set of rows RepeatMasker gives one ID: its judgement that they are one element. A subfamily is a repeat name, such as L1Md_T.</li>
-    <li><a href="copies.html">One copy or all copies</a> and <a href="tools.html">How counting tools differ</a> call a row a copy, as the copy-level tools do.</li>
+    <li>On this page, a row is one line of the table, and an insertion is every row sharing one RepeatMasker ID. That ID marks RepeatMasker's judgement that those rows come from one element. A subfamily is one repeat name, such as L1Md_T.</li>
+    <li><a href="copies.html">One copy or all copies</a> and <a href="tools.html">How counting tools differ</a> follow copy-level counting tools and call one row a copy.</li>
   </ul>
 </section>
 
 <section id="insertion">
   <h2>One insertion, several rows</h2>
-  <p>Two real insertions from the mm10 RepeatMasker output. The top line is the genome, with the insertion's rows in colour and other rows in grey. The bar below is the subfamily's consensus; each coloured row is joined to the part of the consensus it matches.</p>
-  <div class="seg" role="group" aria-label="Example insertion">
-    <span class="lab">Example</span>
-    <button type="button" data-ex="0">L1Md_T on chr7</button>
-    <button type="button" data-ex="1">IAP on chr19</button>
+  <p>Here are two real insertions from the mouse mm10 RepeatMasker output. Along the top genome line, coloured boxes show rows of this insertion and grey boxes show unrelated neighbours. Each coloured row connects to the matching stretch of its subfamily consensus bar below.</p>
+  <div class="controls">
+    <div class="seg" role="group" aria-label="Example insertion">
+      <span class="lab">Example</span>
+      <button type="button" data-ex="0">L1Md_T on chr7</button>
+      <button type="button" data-ex="1">IAP on chr19</button>
+    </div>
+    <button type="button" class="reset" id="reset-ex" title="Return to the L1Md_T example">↺ Reset view</button>
   </div>
   <figure class="ice">
     <div class="icebox"><svg id="exsvg" role="img" aria-label="One insertion drawn to scale: its rows along the genome, joined to the parts of the subfamily consensus they match. The table below lists the rows."></svg></div>
     <p class="exnote" id="exnote" aria-live="polite"></p>
     <div class="tw"><table class="rows" id="extable" aria-label="Rows in the drawing"></table></div>
-    <figcaption>Positions are mm10, 1-based as in the RepeatMasker file. "% different" is RepeatMasker's share of bases that differ from the consensus; a row much closer to its own consensus than the rows around it fits a later insertion, but the number is a guide to age, not proof.</figcaption>
+    <figcaption>Positions are mm10 coordinates, 1-based as in the RepeatMasker file. The "% different" column shows the share of bases differing from the consensus. A row much closer to its own consensus than surrounding rows fits a later insertion. Treat that share as a guide to age, not proof.</figcaption>
   </figure>
   <noscript><p>This figure needs JavaScript.</p></noscript>
-  <p>Across the genome, 407,034 of 3,072,079 transposon insertions have more than one row. Between two neighbouring rows of one insertion there are 579,099 gaps. This is what lies inside them:</p>
+  <p>Across the mouse genome, 407,034 of 3,072,079 transposable element (TE) insertions break into two or more rows. That leaves 579,099 gaps between neighbouring rows of the same insertion. The table below breaks down what sits inside those gaps.</p>
   <div class="tw"><table class="gaps" id="gaptable" aria-label="What lies between two rows of one insertion"></table></div>
-  <p class="muted" style="font-size:0.9rem">A gap with nothing inside is where RepeatMasker's alignment broke: a deletion, a stretch that no longer matches, or, when the name changes, the border between an ERV's LTR and its body (<a href="ltr.html">LTR ends and -int bodies</a>). 145 insertions span more than 20 kb; a group that long may join rows that are not one element.</p>
+  <p class="muted" style="font-size:0.9rem">An empty gap marks where RepeatMasker's alignment broke. That happens at a deletion or a mutated stretch that no longer matches. It also happens at the border between an endogenous retrovirus (ERV) long terminal repeat (LTR) and its body (<a href="ltr.html">LTR ends and -int bodies</a>). Another 145 insertions span more than 20 kilobases (kb); groups that wide may link unrelated rows.</p>
 </section>
 
 <section id="size">
-  <h2>How big the table is</h2>
-  <p>The same transposon rows of mm10, counted by each unit. The bars are on a log scale, so each step to the right is ten times more.</p>
+  <h2>How big the mouse mm10 table is</h2>
+  <p>This chart counts the same mouse mm10 transposon rows at five grouping levels. The bars sit on a log scale, so each equal step to the right means ten times as many features.</p>
   <div class="ubars" id="ubars" role="img" aria-label="Number of features when transposons are counted by class, family, subfamily, insertion and row, on a log scale. The numbers are written beside the bars."></div>
-  <p>Pick a subfamily to see how many features it becomes.</p>
-  <label class="pick"><span class="lab">Subfamily</span> <select id="subpick" aria-label="Subfamily"></select></label>
+  <p>Pick a subfamily to compare its feature counts across units.</p>
+  <div class="controls">
+    <label class="pick"><span class="lab">Subfamily</span> <select id="subpick" aria-label="Subfamily"></select></label>
+    <button type="button" class="reset" id="reset-sub" title="Return to L1Md_T">↺ Reset view</button>
+  </div>
   <div class="subread" id="subread" aria-live="polite"></div>
-  <p class="muted" style="font-size:0.9rem">Transposon rows only: classes LINE, SINE, LTR and DNA on the main chromosomes, from the UCSC mm10 RepeatMasker run (RepeatMasker open-3-3-0, library 20110920). Simple repeats, low-complexity rows, satellites and RNA genes are left out.</p>
+  <p class="muted" style="font-size:0.9rem">Counts include transposon classes only: long interspersed nuclear element (LINE), short interspersed nuclear element (SINE), LTR, and DNA transposons on the main chromosomes. Data come from the UCSC mm10 RepeatMasker run (open-3-3-0, library 20110920). We leave out simple repeats, low-complexity stretches, satellites, and RNA genes.</p>
 </section>
 
 <section id="test">
   <h2>Which unit to test</h2>
   <ol class="fixlist">
-    <li>A subfamily test adds up every row of the subfamily, so you test about a thousand features. TEtranscripts works this way: "quantification by TEtranscripts is limited to the family level" (Lanciano and Cristofari, p. 730). The sum loses the place: subfamily studies "are unable to distinguish TE-intrinsic expression via TE-derived regulatory sequences from TE-extrinsic expression due to TE inclusion in a longer transcript" (Yang et al. 2019; see <a href="passenger.html">Read-through or own promoter</a>), and it cannot say which copies changed (<a href="copies.html">One copy or all copies</a>).</li>
-    <li>A row test keeps the place. SQuIRE's locus is one row: its code builds one name per table line from chromosome, start, end and repeat name. Expect most rows to have no reads: Yang et al. found subfamily-level expression came "from fewer than 7% of each subfamily's loci", and Lanciano and Cristofari note that "each locus contributes only minimally to the whole transcriptome" (p. 726).</li>
-    <li>The number of rows costs less than it looks, but not nothing. DESeq2 "omits all genes with mean normalized counts below a filtering threshold from multiple testing adjustment", so rows with almost no reads do not count against you; the rows that do have reads still number far more than subfamilies, and "multiple testing adjustment tends to be associated with a loss of power" (Love et al. 2014). For the youngest families the row counts themselves are uncertain: "identifying the exact expressed loci remains approximate, particularly for the youngest TE families" (p. 731).</li>
-    <li>One insertion is several features. A split L1, or an IAP with two LTRs and a body, enters a row test as several rows under different names, and its reads are divided among them. Before you call one copy changed, join its rows: by RepeatMasker's ID, from the .out files (UCSC bigZips chromOut.tar.gz for mm10), or by distance, as Teissandier et al. (2019) did, merging pieces of one copy "if the distance between them is less than 1000 bp". The two rules do not give the same insertions, so say which you used.</li>
-    <li>Name the unit and the table version in your methods: "rows of the UCSC mm10 RepeatMasker table (open-3-3-0, library 20110920)" is a different feature set from insertions, and from another RepeatMasker run.</li>
+    <li>A subfamily test sums every row sharing a repeat name, leaving about a thousand features. TEtranscripts works this way: "quantification by TEtranscripts is limited to the family level" (Lanciano and Cristofari, p. 730). Summing loses genomic location. Yang et al. (2019) warn that subfamily studies "are unable to distinguish TE-intrinsic expression via TE-derived regulatory sequences from TE-extrinsic expression due to TE inclusion in a longer transcript" (see <a href="passenger.html">Read-through or own promoter</a>). A subfamily sum also hides which copies changed (<a href="copies.html">One copy or all copies</a>).</li>
+    <li>A row test keeps genomic location. In SQuIRE, each locus is one table row named from its chromosome, start, end, and repeat name. Expect most rows to hold zero reads. Yang et al. (2019) found subfamily expression came "from fewer than 7% of each subfamily's loci". Lanciano and Cristofari (2020, p. 726) likewise note that "each locus contributes only minimally to the whole transcriptome".</li>
+    <li>Millions of rows hurt statistical power less than you might expect, though the cost is real. DESeq2 "omits all genes with mean normalized counts below a filtering threshold from multiple testing adjustment", so near-empty rows do not penalise you. Even after filtering, expressed rows still far outnumber subfamilies, and "multiple testing adjustment tends to be associated with a loss of power" (Love et al. 2014). Young families add a second problem: "identifying the exact expressed loci remains approximate, particularly for the youngest TE families" (Lanciano and Cristofari, p. 731).</li>
+    <li>One insertion often enters a row test as several features. A broken L1, or an intracisternal A-particle (IAP) with two LTRs and an internal body, splits its reads across separate rows and repeat names. Before calling one copy changed, merge its rows first. You can group rows by RepeatMasker ID using the raw .out files (UCSC bigZips chromOut.tar.gz for mm10). Alternatively, merge neighbouring fragments by distance, as Teissandier et al. (2019) did, combining pieces of one copy "if the distance between them is less than 1000 bp". Those two rules build different insertions, so report which rule you picked.</li>
+    <li>State both the counting unit and the table version in your methods. Writing "rows of the UCSC mm10 RepeatMasker table (open-3-3-0, library 20110920)" pins down a distinct feature set from merged insertions or from a newer RepeatMasker run.</li>
   </ol>
 </section>
 
 <footer>
-  <div class="sources" id="sources">
-    <div>RepeatMasker help text, repeatmasker.help, in <a href="https://github.com/rmhubley/RepeatMasker">rmhubley/RepeatMasker</a> (commit 74d2b41), option -no_id; and the web help page, <a href="https://www.repeatmasker.org/webrepeatmaskerhelp.html">repeatmasker.org/webrepeatmaskerhelp.html</a>, for the Tigger1 example.</div>
-    <div>Lanciano S, Cristofari G (2020) Measuring and interpreting transposable element expression. Nat Rev Genet 21:721–736. <a href="https://doi.org/10.1038/s41576-020-0251-y">doi:10.1038/s41576-020-0251-y</a>; open author manuscript at <a href="https://inserm.hal.science/inserm-03261002">HAL inserm-03261002</a>. Page numbers are the journal's.</div>
-    <div>Yang WR, Ardeljan D, Pacyna CN, Payer LM, Burns KH (2019) SQuIRE reveals locus-specific regulation of interspersed repeat expression. Nucleic Acids Res 47:e27. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6411935/">PMC6411935</a>. Code: <a href="https://github.com/wyang17/SQuIRE">wyang17/SQuIRE</a> at 7c4c79a, squire/Clean.py.</div>
-    <div>Teissandier A, Servant N, Barillot E, Bourc'his D (2019) Tools and best practices for retrotransposon analysis using high-throughput sequencing data. Mob DNA 10:52. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6935493/">PMC6935493</a>.</div>
-    <div>Love MI, Huber W, Anders S (2014) Moderated estimation of fold change and dispersion for RNA-seq data with DESeq2. Genome Biol 15:550. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4302049/">PMC4302049</a>.</div>
-    <div>Real data: UCSC mm10 RepeatMasker .out files (<a href="https://hgdownload.soe.ucsc.edu/goldenPath/mm10/bigZips/">bigZips</a> chromOut.tar.gz), the same run as the UCSC rmsk table. Script: <a href="prep/q8/build_units_json.py">build_units_json.py</a>.</div>
-  </div>
+  <details class="refs" id="refs">
+    <summary><span class="show">Show data sources and references</span><span class="hide">Hide data sources and references</span></summary>
+    <div class="sources" id="sources">
+      <div>RepeatMasker help text, repeatmasker.help, in <a href="https://github.com/rmhubley/RepeatMasker">rmhubley/RepeatMasker</a> (commit 74d2b41), option -no_id; and the web help page, <a href="https://www.repeatmasker.org/webrepeatmaskerhelp.html">repeatmasker.org/webrepeatmaskerhelp.html</a>, for the Tigger1 example.</div>
+      <div>Lanciano S, Cristofari G (2020) Measuring and interpreting transposable element expression. Nat Rev Genet 21:721–736. <a href="https://doi.org/10.1038/s41576-020-0251-y">doi:10.1038/s41576-020-0251-y</a>; open author manuscript at <a href="https://inserm.hal.science/inserm-03261002">HAL inserm-03261002</a>. Page numbers are the journal's.</div>
+      <div>Yang WR, Ardeljan D, Pacyna CN, Payer LM, Burns KH (2019) SQuIRE reveals locus-specific regulation of interspersed repeat expression. Nucleic Acids Res 47:e27. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6411935/">PMC6411935</a>. Code: <a href="https://github.com/wyang17/SQuIRE">wyang17/SQuIRE</a> at 7c4c79a, squire/Clean.py.</div>
+      <div>Teissandier A, Servant N, Barillot E, Bourc'his D (2019) Tools and best practices for retrotransposon analysis using high-throughput sequencing data. Mob DNA 10:52. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6935493/">PMC6935493</a>.</div>
+      <div>Love MI, Huber W, Anders S (2014) Moderated estimation of fold change and dispersion for RNA-seq data with DESeq2. Genome Biol 15:550. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4302049/">PMC4302049</a>.</div>
+      <div>Real data: UCSC mm10 RepeatMasker .out files (<a href="https://hgdownload.soe.ucsc.edu/goldenPath/mm10/bigZips/">bigZips</a> chromOut.tar.gz), the same run as the UCSC rmsk table. Script: <a href="prep/q8/build_units_json.py">build_units_json.py</a>.</div>
+    </div>
+  </details>
   <div>Made by Samuel Ahuno. Colours: Okabe-Ito palette, colour-blind safe.</div>
 </footer>
 

@@ -4,17 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Read-through or own promoter · Repeat After Me</title>
-<meta name="description" content="An ERV copy inside a gene can show reads because the gene's RNA runs through it, not because the copy is switched on. A model of the two cases, the tests that tell them apart, and where every mouse and human subfamily's copies sit relative to genes.">
+<meta name="description" content="An endogenous retrovirus copy inside a gene collects reads whenever the host gene is transcribed. Explore a two-promoter model, four checks that tell passenger reads from own RNA, and where mouse and human copies sit.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="assets/site.css?v=87ce601e">
 <link rel="stylesheet" href="assets/names.css?v=cc5955a0">
 <link rel="stylesheet" href="assets/multimap.css?v=111c0817">
-<link rel="stylesheet" href="assets/passenger.css?v=ac613102">
+<link rel="stylesheet" href="assets/passenger.css?v=5e8de50b">
 <script src="data/passenger.js?v=15899344" defer></script>
-<script src="assets/passenger.js?v=bc4dfa45" defer></script>
+<script src="assets/passenger.js?v=270a19c1" defer></script>
 <script src="assets/lessonnav.js?v=c02d1bc3" defer></script>
+<style>
+@page { margin: 18mm 16mm 20mm; @bottom-center { content: counter(page) " of " counter(pages); font: 10pt system-ui, sans-serif; color: #555; } }
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -31,14 +34,52 @@
 </nav>
 
 <header class="lesson">
-  <div class="eyebrow">Lesson · Counting</div>
+  <div class="eyebrow">Lesson 10 · Counting</div>
   <h1>Read-through or own promoter</h1>
-  <p class="lede">An ERV copy inside a gene gets reads whenever the gene is transcribed, because the gene's unspliced RNA carries the copy along. A count over the copy cannot tell those passenger reads from RNA the copy's own LTR made. The shape and the strand of the reads can.</p>
+  <p class="lede">An endogenous retrovirus (ERV) copy sitting inside a host gene collects sequencing reads whenever that gene switches on. Unspliced host RNA runs straight through the intron and carries the repeat along as a passenger. A read count over the copy cannot tell passenger reads from RNA started by the copy's own long terminal repeat (LTR). Coverage shape and read strand can.</p>
+  <details class="defbox">
+    <summary>Terms defined in this lesson (8)</summary>
+    <dl>
+      <dt>Endogenous retrovirus (ERV)</dt>
+      <dd>An LTR retrotransposon left by an ancient viral insertion, carrying a promoter inside its 5′ LTR.</dd>
+      <dt>Intron and exon</dt>
+      <dd>Exons stay in a gene's mature messenger RNA (mRNA), while introns are spliced out from unspliced precursor mRNA (pre-mRNA).</dd>
+      <dt>Read-through (co-transcription)</dt>
+      <dd>Passive transcription where a host gene's RNA runs through an intronic repeat copy, carrying it along without activating its promoter.</dd>
+      <dt>3′ read-through</dt>
+      <dd>A different process where a repeat copy's own RNA runs past its 3′ end into downstream DNA.</dd>
+      <dt>Stranded versus unstranded library</dt>
+      <dd>A stranded RNA-seq library records which DNA strand each read came from, while an unstranded library merges both strands together.</dd>
+      <dt>Poly(A) versus total RNA</dt>
+      <dd>Poly(A) cytoplasmic RNA enriches spliced mature mRNA, whereas whole-cell total or ribosomal RNA (rRNA)-depleted RNA keeps more unspliced pre-mRNA and introns.</dd>
+      <dt>Intergenic copy</dt>
+      <dd>A repeat copy located outside annotated genes, where no host gene pre-mRNA runs through it.</dd>
+      <dt>CAGE and RAMPAGE</dt>
+      <dd>Cap Analysis of Gene Expression (CAGE) and RNA Annotation and Mapping of Promoters for the Analysis of Gene Expression (RAMPAGE), two sequencing methods that pinpoint exact RNA start sites.</dd>
+    </dl>
+  </details>
 </header>
 
+<aside class="lnav" id="toc" aria-label="Lesson menu">
+  <button type="button" id="tochide" class="toc-btn" aria-controls="toc" aria-label="Hide contents" title="Hide contents"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2.5" y="4" width="15" height="12" rx="3"/><path d="M7 7.5v5" stroke-linecap="round"/></svg></button>
+  <details>
+    <summary>Contents</summary>
+    <div class="lnav-body">
+      <p class="lnav-h">On this page</p>
+      <ol class="lnav-secs">
+        <li><a href="#model">One intronic copy, two sources of reads</a></li>
+        <li><a href="#where">Where mouse and human copies sit</a></li>
+        <li><a href="#checks">Checks before calling an ERV activated</a></li>
+      </ol>
+      <p class="lnav-h">Lessons</p>
+      <ol class="lnav-lessons"></ol>
+    </div>
+  </details>
+</aside>
+
 <section id="model">
-  <h2>One copy, two ways to get reads</h2>
-  <p>A made-up gene with three exons, and an ERV copy in its first intron. The gene's promoter makes pre-mRNA, which covers the introns thinly, and mRNA, which covers only the exons. The copy's own 5′ LTR can start an RNA that runs to its 3′ LTR. Switch each on and off and watch the reads and the four tests below.</p>
+  <h2>One intronic copy, two sources of reads</h2>
+  <p>This model shows a made-up gene with three exons and an ERV copy inside its first intron. The gene's promoter produces unspliced precursor mRNA (pre-mRNA) thinly across introns, plus mature mRNA densely across exons. The copy's own 5′ LTR can start a separate transcript ending at its 3′ LTR. Flip each switch below and watch how the coverage tracks and four tests respond.</p>
   <div class="pctl">
     <div class="seg presets" role="group" aria-label="Examples">
       <span class="lab">Try</span>
@@ -76,53 +117,59 @@
     <div class="icebox"><svg id="locus" role="img" aria-label="A gene with three exons and an ERV copy in its first intron, with read coverage below on each strand. The tests below describe the coverage."></svg></div>
     <ul class="tests" id="tests" aria-live="polite"></ul>
     <div class="controls"><button type="button" class="reset" id="reset">↺ Reset view</button></div>
-    <figcaption>Made-up levels, not measurements: exons get about nine times the reads of introns in whole-cell RNA, and far more in poly-A cytoplasmic RNA, where most unspliced RNA is gone. The copy's own RNA is set so that, in whole-cell RNA, it puts about as many reads on the copy as the gene's pre-mRNA does. Plus-strand reads are blue, minus-strand reads orange; the gene runs on the plus strand.</figcaption>
+    <figcaption>These levels are illustrative rather than measured. Exons carry about nine times the read depth of introns in whole-cell RNA. In poly(A) cytoplasmic RNA, the gap widens because most unspliced RNA is gone. In whole-cell RNA, we set the copy's own transcript to match the gene's pre-mRNA depth over the copy. Plus-strand reads appear in blue and minus-strand reads in orange; the host gene runs on the plus strand.</figcaption>
   </figure>
   <noscript><p>This figure needs JavaScript.</p></noscript>
 </section>
 
 <section id="where">
-  <h2>Where the copies sit</h2>
-  <p>Real numbers: every RepeatMasker copy in mouse and human, placed by where it sits relative to protein-coding genes. Copies outside genes cannot be passengers of a gene's RNA; copies in introns pointing against their gene are the ones the strand test can check.</p>
-  <div class="seg presets" role="group" aria-label="Species">
-    <span class="lab">Species</span>
-    <button type="button" data-dsp="mouse">Mouse</button>
-    <button type="button" data-dsp="human">Human</button>
+  <h2>Where mouse and human copies sit</h2>
+  <p>These real numbers classify every RepeatMasker copy in mouse and human by its position relative to protein-coding genes. Intergenic copies outside genes cannot ride on a host gene's RNA. Intronic copies pointing against their host gene are the ones a stranded library can separate cleanly.</p>
+  <div class="controls">
+    <div class="seg presets" role="group" aria-label="Species">
+      <span class="lab">Species</span>
+      <button type="button" data-dsp="mouse">Mouse</button>
+      <button type="button" data-dsp="human">Human</button>
+    </div>
+    <label class="seg findsub"><span class="lab">Find</span> <input id="subfind" type="text" placeholder="e.g. MERVL-int" autocomplete="off" spellcheck="false"></label>
+    <button type="button" class="reset" id="reset-where" title="Return to mouse IAPEz-int">↺ Reset view</button>
   </div>
-  <label class="seg findsub"><span class="lab">Find</span> <input id="subfind" type="text" placeholder="e.g. MERVL-int" autocomplete="off" spellcheck="false"></label>
   <figure class="ice">
     <div class="icebox"><svg id="scatter" role="img" aria-label="Scatter plot: each dot is one subfamily, its age against the share of its copies inside protein-coding genes. Tap a dot to see where its copies sit."></svg></div>
     <div class="subbox" id="subbox" aria-live="polite"></div>
-    <figcaption>Each dot is one subfamily covering at least 1,000 bases; colour is class, as on every page; grey is other repeats. Tap a dot or find a subfamily by name. A copy is one RepeatMasker row. It counts as exon if it touches an exon of any protein-coding gene on either strand, then as intron if it lies inside one, then as outside genes. Rule from Kong et al. 2019.</figcaption>
+    <figcaption>Each dot is one subfamily covering at least 1,000 bases. Dot colour marks repeat class, with grey for non-transposon repeats. Tap any dot or type a subfamily name to inspect its breakdown. Each copy is one RepeatMasker row, classified by Kong et al. (2019)'s priority rule: exon first (touching any protein-coding exon on either strand), then intron, then outside genes.</figcaption>
   </figure>
   <ul class="picklist">
-    <li>Most copies of the young ERVs sit outside protein-coding genes: 81% of IAPEz-int, 92% of MMERVK10C-int and 73% of MERVL-int copies in mouse; 79% of HERVK-int and 83% of HERVH-int copies in human.</li>
-    <li>Most young ERV copies in introns point against their gene: IAPEz-int 1,049 against and 277 the same way, MMERVK10C-int 211 and 35, HERVK-int 35 and 10, HERVH-int 780 and 161. For these, a stranded library can tell the copy's own RNA from the gene's.</li>
-    <li>Host gene here means protein-coding gene. Counting long non-coding RNA genes as well would file copies that make their own RNA as passengers: 1,515 of the 2,406 HERVH-int copies inside any annotated gene overlap a long non-coding RNA gene.</li>
-    <li>Check against a published count: with every gene type, as Kong et al. did, 798 of the 1,620 human L1HS copies here are outside genes, 772 in introns and 50 in exons; they report 951, 654 and 5 of 1,610 with an older, smaller annotation.</li>
+    <li>Most copies of young ERVs sit outside protein-coding genes. In mouse, that covers 81% of IAPEz-int, 92% of MMERVK10C-int, and 73% of murine endogenous retrovirus-L (MERVL-int) copies. In human, it covers 79% of human endogenous retrovirus K (HERVK-int) and 83% of human endogenous retrovirus H (HERVH-int) copies.</li>
+    <li>Inside introns, most young ERV copies point opposite their host gene. Mouse IAPEz-int has 1,049 copies against the gene versus 277 the same way, and MMERVK10C-int has 211 versus 35. Human HERVK-int has 35 versus 10, and HERVH-int has 780 versus 161. A stranded library can tell the copy's own RNA from host pre-mRNA at every opposite-strand copy.</li>
+    <li>Host gene here means a protein-coding gene. Including long non-coding RNA (lncRNA) genes would mislabel active copies as passengers. Out of 2,406 HERVH-int copies sitting inside any annotated human gene, 1,515 overlap an lncRNA gene.</li>
+    <li>We cross-checked against Kong et al. (2019) using all gene types for human L1HS. Our table places 798 of 1,620 copies outside genes, 772 in introns, and 50 in exons. Kong et al. reported 951, 654, and 5 out of 1,610 copies using an older, smaller gene annotation.</li>
   </ul>
 </section>
 
 <section id="checks">
   <h2>Checks before calling an ERV activated</h2>
-  <p>This is the common case, not the exception: "the vast majority of TE-derived RNA-seq reads originate from co-transcription or pervasive transcription" (Lanciano and Cristofari, p. 731). Keep two terms apart: readthrough transcription is a gene's RNA carrying a copy along, while 3′ readthrough is a copy's own RNA running past its end into the DNA beyond (p. 724). Deininger et al. worked their tests out on human L1; the logic carries over to ERVs because it rests on how transcription runs, not on the element.</p>
+  <p>Passenger reads are the common case for transposable element (TE) RNA, not an edge case. Lanciano and Cristofari (2020, p. 731) note that "the vast majority of TE-derived RNA-seq reads originate from co-transcription or pervasive transcription". Keep two similar phrases separate. Read-through transcription means a host gene's RNA carries a copy along. By contrast, 3′ read-through means a copy's own RNA runs past its end into downstream DNA (p. 724). Deininger et al. (2017) worked out these checks on human L1 rather than ERVs, yet the same logic applies because it rests on how transcription runs.</p>
   <ol class="fixlist">
-    <li>Look at the reads around the copy, not only the count. Reads that stop at the copy's edges and start inside its 5′ end were made by the copy; reads that run at the same depth through the copy and the intron around it belong to the gene. Deininger et al. found unstranded or whole-cell data "would require extensive manual curation looking at the pattern of expression around each L1 locus". One published correction, a modified TEtranscripts, "reduces the read count of intronic TEs proportionally to the coverage of their surrounding introns" (Lanciano and Cristofari, p. 732).</li>
-    <li>Use a stranded library. Reads carried by a gene's RNA run the gene's way; on a copy pointing against the gene, reads running the copy's way can only come from the copy. Deininger et al. used the strand to estimate this background, and Lanciano and Cristofari describe the ratio of sense to antisense reads in directional (stranded) RNA-seq for the same purpose (p. 732).</li>
-    <li>Know which RNA was sequenced. Whole-cell and total RNA keep unspliced pre-mRNA, so introns, and the copies in them, get many more reads: "any RNA sample containing the nuclear component is heavily contaminated with introns" (Deininger et al.); Kong et al. saw more intronic repeat reads in rRNA-depleted than in poly-A libraries. Poly(A)-positive or cytoplasmic RNA "can enrich mature mRNAs and reduce the contribution of intronic TEs or pervasive transcription" (Lanciano and Cristofari, p. 726); single-cell data from isolated nuclei has "a large fraction of intronic reads and may obscure autonomous TE transcription" (p. 733).</li>
-    <li>Split the subfamily's reads by where the copies sit, and test the copies outside genes. Kong et al. divided each subfamily into exonic, intronic and intergenic copies "To further distinguish autonomous TE expression from co-expression with host genes or intron retention".</li>
-    <li>Find where the RNA starts. A copy's own RNA starts inside its 5′ LTR; mapping transcription start sites with CAGE or RAMPAGE, or reading active chromatin marks at the copy, "can also help to distinguish autonomous TE transcription from passive TE transcription" (Lanciano and Cristofari, p. 732).</li>
-    <li>If the host gene is up as much as the copy, suspect a passenger. In the model, switching the gene on raises the copy's count with no step at its edges.</li>
+    <li>Inspect coverage around the copy instead of trusting a raw count. Reads starting inside the 5′ end and stopping at the copy's edges point to autonomous expression. Flat coverage running through both the copy and its flanking intron points to the host gene. Deininger et al. (2017) noted that unstranded or whole-cell data "would require extensive manual curation looking at the pattern of expression around each L1 locus". One modified version of TEtranscripts "reduces the read count of intronic TEs proportionally to the coverage of their surrounding introns" (Lanciano and Cristofari, p. 732).</li>
+    <li>Use a stranded library. Host-gene reads always run on the gene's strand. At an opposite-strand copy, reads running on the copy's strand must come from the copy itself. Deininger et al. (2017) used strand balance to gauge background co-transcription, and Lanciano and Cristofari (p. 732) describe comparing sense to antisense reads in directional (stranded) RNA-seq for the same check.</li>
+    <li>Check which RNA fraction you sequenced. Whole-cell and total RNA keep unspliced pre-mRNA, flooding introns and intronic repeats with reads. Deininger et al. (2017) warn that "any RNA sample containing the nuclear component is heavily contaminated with introns". Kong et al. (2019) likewise saw more intronic repeat reads in ribosomal RNA (rRNA)-depleted libraries than in poly(A) libraries. Poly(A)-positive or cytoplasmic RNA "can enrich mature mRNAs and reduce the contribution of intronic TEs or pervasive transcription" (Lanciano and Cristofari, p. 726). By contrast, single-nucleus data carries "a large fraction of intronic reads and may obscure autonomous TE transcription" (p. 733).</li>
+    <li>Split subfamily counts by genomic context and check copies outside genes. Kong et al. (2019) separated exonic, intronic, and intergenic copies "To further distinguish autonomous TE expression from co-expression with host genes or intron retention".</li>
+    <li>Verify where transcription starts. A copy's own transcript starts inside its 5′ LTR. Two sequencing methods map exact start sites: Cap Analysis of Gene Expression (CAGE) and RNA Annotation and Mapping of Promoters for the Analysis of Gene Expression (RAMPAGE). Either assay, or active chromatin marks at the copy, "can also help to distinguish autonomous TE transcription from passive TE transcription" (Lanciano and Cristofari, p. 732).</li>
+    <li>Suspect a passenger whenever the host gene rises by the same factor as the intronic copy. In the model above, turning the gene on raises the copy's read count with no step at its edges.</li>
   </ol>
 </section>
 
 <footer>
-  <div class="sources" id="sources">
-    <div>Lanciano S, Cristofari G (2020) Measuring and interpreting transposable element expression. Nat Rev Genet 21:721–736. <a href="https://doi.org/10.1038/s41576-020-0251-y">doi:10.1038/s41576-020-0251-y</a>; open author manuscript at <a href="https://inserm.hal.science/inserm-03261002">HAL inserm-03261002</a>. Page numbers are the journal's.</div>
-    <div>Deininger P, Morales ME, White TB, Baddoo M, Hedges DJ, Servant G, Srivastav S, Smither ME, Concha M, DeHaro DL, Flemington EK, Belancio VP (2017) A comprehensive approach to expression of L1 loci. Nucleic Acids Res 45:e31. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5389711/">PMC5389711</a>.</div>
-    <div>Kong Y, Rose CM, Cass AA, Williams AG, Darwish M, Lianoglou S, Haverty PM, Tong AJ, Blanchette C, Albert ML, Mellman I, Bourgon R, Greally J, Jhunjhunwala S, Chen-Harris H (2019) Transposable element expression in tumors is associated with immune infiltration and increased antigenicity. Nat Commun 10:5228. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6864081/">PMC6864081</a>.</div>
-    <div>Real data: UCSC RepeatMasker tables for mm10 and hg38 (the rows of <a href="names.html">Class, family, subfamily</a>), placed against the gene annotation that built the STAR indexes of <a href="multimap.html">Reads that fit many copies</a> (55,401 mouse genes, 62,703 human; 21,859 and 20,042 protein-coding). Scripts: <a href="prep/q12/locus_context.py">locus_context.py</a>, <a href="prep/q12/gene_types.py">gene_types.py</a>, <a href="prep/q12/run_context.sh">run_context.sh</a>, <a href="prep/q12/build_passenger_json.py">build_passenger_json.py</a>. The model is written for this page: <a href="assets/passenger.js?v=bc4dfa45">passenger.js</a>.</div>
-  </div>
+  <details class="refs" id="refs">
+    <summary><span class="show">Show data sources and references</span><span class="hide">Hide data sources and references</span></summary>
+    <div class="sources" id="sources">
+      <div>Lanciano S, Cristofari G (2020) Measuring and interpreting transposable element expression. Nat Rev Genet 21:721–736. <a href="https://doi.org/10.1038/s41576-020-0251-y">doi:10.1038/s41576-020-0251-y</a>; open author manuscript at <a href="https://inserm.hal.science/inserm-03261002">HAL inserm-03261002</a>. Page numbers are the journal's.</div>
+      <div>Deininger P, Morales ME, White TB, Baddoo M, Hedges DJ, Servant G, Srivastav S, Smither ME, Concha M, DeHaro DL, Flemington EK, Belancio VP (2017) A comprehensive approach to expression of L1 loci. Nucleic Acids Res 45:e31. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5389711/">PMC5389711</a>.</div>
+      <div>Kong Y, Rose CM, Cass AA, Williams AG, Darwish M, Lianoglou S, Haverty PM, Tong AJ, Blanchette C, Albert ML, Mellman I, Bourgon R, Greally J, Jhunjhunwala S, Chen-Harris H (2019) Transposable element expression in tumors is associated with immune infiltration and increased antigenicity. Nat Commun 10:5228. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6864081/">PMC6864081</a>.</div>
+      <div>Real data: UCSC RepeatMasker tables for mm10 and hg38 (the rows of <a href="names.html">Class, family, subfamily</a>), placed against the gene annotation that built the STAR indexes of <a href="multimap.html">Reads that fit many copies</a> (55,401 mouse genes, 62,703 human; 21,859 and 20,042 protein-coding). Scripts: <a href="prep/q12/locus_context.py">locus_context.py</a>, <a href="prep/q12/gene_types.py">gene_types.py</a>, <a href="prep/q12/run_context.sh">run_context.sh</a>, <a href="prep/q12/build_passenger_json.py">build_passenger_json.py</a>. The model is written for this page: <a href="assets/passenger.js?v=270a19c1">passenger.js</a>.</div>
+    </div>
+  </details>
   <div>Made by Samuel Ahuno. Colours: Okabe-Ito palette, colour-blind safe.</div>
 </footer>
 

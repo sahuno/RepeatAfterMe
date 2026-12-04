@@ -21,7 +21,7 @@ svg#locus polygon.cov.plus { fill: var(--gene); fill-opacity: 0.55; }
 svg#locus polygon.cov.minus { fill: var(--LINE); fill-opacity: 0.6; }
 svg#locus line.base { stroke: var(--rule); }
 
-ul.tests { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; max-width: 70ch; }
+ul.tests { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 ul.tests li { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; background: var(--surface); border: 1px solid var(--rule); border-left: 5px solid var(--cant); border-radius: 6px; padding: 8px 12px; }
 ul.tests li b { font-family: var(--display); font-size: 0.92rem; }
 ul.tests li .pill { font-family: var(--display); font-size: 0.78rem; font-weight: 700; color: var(--ink-2); align-self: start; }
@@ -33,7 +33,7 @@ ul.tests li.t-mixed { border-left-color: var(--mixed); }
 svg#scatter circle.dot.other { fill: var(--otherrep); }
 .subbox { display: flex; flex-direction: column; gap: 8px; }
 .subbox h3 { font-size: 1.1rem; }
-.subbox .bar { display: flex; height: 20px; border-radius: 4px; overflow: hidden; background: var(--rule); max-width: 620px; }
+.subbox .bar { display: flex; height: 20px; border-radius: 4px; overflow: hidden; background: var(--rule); }
 .subbox .bar .s { display: block; height: 100%; }
 .s.p-exon { background: var(--ink-2); }
 .s.p-intron_same { background: var(--gene); }

@@ -13,8 +13,8 @@
   if (!D) return;
   var MAIN = ['L1Md_T', 'IAPEz-int'];
   var NOTES = [
-    'One L1Md_T insertion in three rows. Together they match consensus bases 2,997 to 6,582 with no gap, so nothing of this L1 is missing between them; like most L1Md_T rows it lacks the 5′ end, here bases 1 to 2,996 (<a href="copies.html">One copy or all copies</a>). Two whole elements sit inside it: an MTA_Mm, 5.6% different from its consensus against 11.5% to 15.9% for the L1 rows, which fits a later insertion, and a B2_Mm2 at 15.7%, which does not say either way.',
-    'One IAP insertion in six rows: a complete LTR at each end, named IAPLTR2a2_Mm, and four rows of body, named IAPEz-int. The body rows match bases 9 to 193, 168 to 662, 1,359 to 1,636 and 5,736 to 6,479 of the 6,481-base consensus, so most of the body is gone: a deletion. The RLTR27 row inside is 30.9% different, more than the IAP rows, so it is not a later insertion.'
+    'One L1Md_T insertion split into three rows. Together they match consensus bases 2,997 to 6,582 with no gap, so no internal sequence is missing. Like most L1Md_T rows, it lacks the 5′ end, here bases 1 to 2,996 (<a href="copies.html">One copy or all copies</a>). Two whole elements sit inside it. One is an MTA_Mm row (5.6% different from its consensus versus 11.5% to 15.9% for the L1 rows), which fits a later insertion. The other is a B2_Mm2 row at 15.7%, which does not point either way.',
+    'One intracisternal A-particle (IAP) insertion split into six rows: a complete LTR (IAPLTR2a2_Mm) at each end, plus four body rows (IAPEz-int). The body rows match bases 9 to 193, 168 to 662, 1,359 to 1,636, and 5,736 to 6,479 of the 6,481-base consensus. Most of the body is gone because of a deletion. The RLTR27 row inside is 30.9% different, more than the IAP rows, so it is not a later insertion.'
   ];
   var GAPNAMES = {
     younger: 'A transposon row closer to its own consensus than the rows around it (fits a later insertion)',
@@ -136,6 +136,8 @@
   sel.value = S.sub;
   sel.addEventListener('change', function () { S.sub = sel.value; drawSub(); });
   document.querySelectorAll('[data-ex]').forEach(function (b) { b.addEventListener('click', function () { S.ex = +b.dataset.ex; drawAll(); }); });
+  var rex = $('reset-ex'); if (rex) rex.addEventListener('click', function () { S.ex = 0; drawAll(); });
+  var rsub = $('reset-sub'); if (rsub) rsub.addEventListener('click', function () { S.sub = 'L1Md_T'; sel.value = S.sub; drawSub(); });
   var rt; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(drawExample, 120); });
 
   window.Units = {

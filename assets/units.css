@@ -14,10 +14,10 @@ svg#exsvg rect.cbar { fill: var(--rule); fill-opacity: 0.6; }
 svg#exsvg path.fan { stroke: none; fill-opacity: 0.16; }
 svg#exsvg path.fan.LINE { fill: var(--LINE); }
 svg#exsvg path.fan.LTR { fill: var(--LTR); }
-.exnote { font-size: 0.95rem; margin: 6px 0 0; max-width: 70ch; }
+.exnote { font-size: 0.95rem; margin: 6px 0 0; }
 
 .tw { overflow-x: auto; max-width: 100%; }
-table.rows, table.gaps { border-collapse: collapse; font-size: 0.88rem; width: 100%; max-width: 760px; }
+table.rows, table.gaps { border-collapse: collapse; font-size: 0.88rem; width: 100%; }
 table.rows th, table.gaps th { font-family: var(--display); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); text-align: left; padding: 4px 8px 4px 0; border-bottom: 1px solid var(--rule); vertical-align: bottom; }
 table.rows td, table.gaps td { padding: 5px 8px 5px 0; border-bottom: 1px solid var(--rule); }
 table.rows td { white-space: nowrap; font-family: var(--mono); font-size: 0.8rem; }
@@ -26,7 +26,7 @@ table.gaps td:nth-child(n+2) { font-family: var(--mono); font-size: 0.82rem; whi
 i.sw { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; vertical-align: 0; }
 i.sw.LINE { background: var(--LINE); } i.sw.LTR { background: var(--LTR); } i.sw.other { background: var(--muted); }
 
-.ubars, .pib { display: flex; flex-direction: column; gap: 6px; max-width: 640px; }
+.ubars, .pib { display: flex; flex-direction: column; gap: 6px; }
 .ub, .pi { display: grid; grid-template-columns: 6.5rem 1fr 5.8rem; align-items: center; gap: 8px; }
 .pi { grid-template-columns: 5.5rem 1fr 4.5rem; }
 .ub .k, .pi .k { font-family: var(--display); font-size: 0.82rem; font-weight: 700; color: var(--ink-2); }
@@ -37,4 +37,4 @@ i.sw.LINE { background: var(--LINE); } i.sw.LTR { background: var(--LTR); } i.sw
 label.pick { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 label.pick .lab { font-family: var(--display); font-size: 0.76rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
 label.pick select { font: 0.9rem var(--mono); padding: 4px 6px; max-width: 100%; background: var(--surface); color: var(--ink); border: 1px solid var(--rule); border-radius: 6px; }
-.subread p { margin: 0 0 8px; max-width: 70ch; }
+.subread p { margin: 0 0 8px; }

@@ -205,6 +205,8 @@
     document.querySelectorAll('[data-dsp]').forEach(function (b) { b.addEventListener('click', function () { RS.sp = b.getAttribute('data-dsp'); RS.sub = DEFSUB[RS.sp]; $('subfind').value = ''; renderData(); }); });
     $('scatter').addEventListener('click', function (ev) { var c = ev.target.closest('circle.dot'); if (c) { RS.sub = c.getAttribute('data-sub'); renderData(); } });
     $('subfind').addEventListener('change', function () { var v = $('subfind').value.trim(); if (v) { RS.sub = v; renderData(); } });
+    var rw = $('reset-where');
+    if (rw) rw.addEventListener('click', function () { RS.sp = 'mouse'; RS.sub = DEFSUB.mouse; $('subfind').value = ''; renderData(); });
   }
 
   var rt;
