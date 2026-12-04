@@ -174,6 +174,8 @@
 
   if (D) {
     document.querySelectorAll('[data-grp]').forEach(function (b) { b.addEventListener('click', function () { G.grp = b.getAttribute('data-grp'); drawHist(); }); });
+    var rstH = $('reset-hist');
+    if (rstH) rstH.addEventListener('click', function () { G.grp = 'all'; drawHist(); });
     renderStats(); drawHist(); renderK3();
   }
 

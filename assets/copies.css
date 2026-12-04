@@ -16,13 +16,13 @@ svg#copysvg rect.bef { fill: var(--muted); }
 svg#copysvg rect.aft { fill: var(--LINE); }
 svg#copysvg rect.faint { opacity: 0.28; }
 
-ul.cread { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; max-width: 70ch; }
+ul.cread { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 ul.cread li { background: var(--surface); border: 1px solid var(--rule); border-left: 5px solid var(--LINE); border-radius: 6px; padding: 8px 12px; display: flex; flex-direction: column; gap: 2px; }
 ul.cread li b { font-family: var(--display); font-size: 0.92rem; }
 ul.cread li .why { font-size: 0.92rem; color: var(--ink-2); }
 ul.cread li[data-r="sub"] { border-left-color: var(--muted); }
 
-.cstats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; max-width: 640px; }
+.cstats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
 .cstat { background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 10px 12px; }
 .cstat .k { font-family: var(--display); font-size: 0.74rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
 .cstat .v { font-family: var(--mono); font-size: 1.25rem; font-weight: 600; }
@@ -34,7 +34,7 @@ svg#histsvg line.grid { stroke: var(--rule); }
 .histnote { font-size: 0.92rem; color: var(--ink-2); margin: 0; }
 
 .tw { overflow-x: auto; max-width: 100%; }
-table.k3 { border-collapse: collapse; font-size: 0.9rem; width: 100%; max-width: 760px; }
+table.k3 { border-collapse: collapse; font-size: 0.9rem; width: 100%; }
 table.k3 th { font-family: var(--display); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); text-align: left; padding: 4px 8px 4px 0; border-bottom: 1px solid var(--rule); vertical-align: bottom; }
 table.k3 td { padding: 5px 8px 5px 0; border-bottom: 1px solid var(--rule); white-space: nowrap; }
 table.k3 td:first-child { font-family: var(--mono); font-size: 0.82rem; }

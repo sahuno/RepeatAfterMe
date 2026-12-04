@@ -35,7 +35,7 @@ svg#copysvg line.sep { stroke: var(--rule); }
 .zlegend i.t { background: var(--ink); width: 3px; }
 
 .sumwrap { overflow-x: auto; }
-table.sum { border-collapse: collapse; font-size: 0.92rem; }
+table.sum { border-collapse: collapse; font-size: 0.92rem; width: 100%; }
 @media (max-width: 520px) {
   table.sum { font-size: 0.8rem; width: 100%; }
   table.sum th, table.sum td { padding-right: 6px; }
@@ -51,9 +51,9 @@ table.sum tr[data-m] { cursor: pointer; }
 table.sum tr.on td { background: color-mix(in srgb, var(--accent) 12%, transparent); font-weight: 600; }
 table.sum tr.truthrow td { font-weight: 600; }
 
-table.tooltab { border-collapse: collapse; font-size: 0.9rem; min-width: 680px; }
+table.tooltab { border-collapse: collapse; font-size: 0.9rem; width: 100%; min-width: 680px; }
 table.tooltab th, table.tooltab td { padding: 6px 12px 6px 0; border-bottom: 1px solid var(--rule); text-align: left; vertical-align: top; }
 table.tooltab th { font-family: var(--display); font-size: 0.76rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
 table.tooltab td:first-child { font-family: var(--display); font-weight: 700; white-space: nowrap; }
 table.tooltab td.d { font-family: var(--mono); font-size: 0.82rem; white-space: nowrap; }
-.picklist { margin: 0; padding-left: 1.3rem; display: flex; flex-direction: column; gap: 10px; max-width: 66ch; }
+.picklist { margin: 0; padding-left: 1.3rem; display: flex; flex-direction: column; gap: 10px; }

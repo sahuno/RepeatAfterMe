@@ -27,6 +27,8 @@
   document.querySelectorAll('[data-bsp]').forEach(function (x) { x.addEventListener('click', function () { if (D.species[x.getAttribute('data-bsp')]) { S.sp = x.getAttribute('data-bsp'); draw(); } }); });
   document.querySelectorAll('[data-bsc]').forEach(function (x) { x.addEventListener('click', function () { S.sc = x.getAttribute('data-bsc'); draw(); }); });
   document.querySelectorAll('[data-bbin]').forEach(function (x) { x.addEventListener('click', function () { S.bin = x.getAttribute('data-bbin'); draw(); }); });
+  var rst = document.getElementById('reset-bench');
+  if (rst) rst.addEventListener('click', function () { S.sp = 'mouse'; S.sc = 'all'; S.bin = 'young'; draw(); });
   window.Bench = {
     state: function () { return { sp: S.sp, sc: S.sc, bin: S.bin }; },
     value: function (k) { return D.species[S.sp].scenarios[S.sc].values[S.bin][k]; }
