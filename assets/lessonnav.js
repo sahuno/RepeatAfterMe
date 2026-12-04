@@ -26,18 +26,48 @@
   if (idx < 0 || !header) return;
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
 
-  // Side menu
+  // Side menu (use static aside.lnav if present in the HTML, otherwise build one)
+  var ICON = '<svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2.5" y="4" width="15" height="12" rx="3"/><path d="M7 7.5v5" stroke-linecap="round"/></svg>';
   var heads = Array.prototype.slice.call(document.querySelectorAll('section[id] > h2'));
-  var aside = document.createElement('aside');
-  aside.className = 'lnav';
-  aside.setAttribute('aria-label', 'Lesson menu');
-  aside.innerHTML = '<details><summary>Contents</summary><div class="lnav-body">' +
-    '<p class="lnav-h">On this page</p><ol class="lnav-secs">' +
-    heads.map(function (h) { return '<li><a href="#' + esc(h.parentNode.id) + '">' + esc(h.textContent) + '</a></li>'; }).join('') +
-    '</ol><p class="lnav-h">Lessons</p><ol class="lnav-lessons">' +
-    LESSONS.map(function (l, i) { return '<li><a href="' + l.href + '"' + (i === idx ? ' aria-current="page"' : '') + '>' + esc(l.title) + '</a></li>'; }).join('') +
-    '</ol></div></details>';
-  header.parentNode.insertBefore(aside, header.nextSibling);
+  var aside = document.querySelector('aside.lnav');
+  var secsHtml = heads.map(function (h) { return '<li><a href="#' + esc(h.parentNode.id) + '">' + esc(h.textContent) + '</a></li>'; }).join('');
+  var lessonsHtml = LESSONS.map(function (l, i) { return '<li><a href="' + l.href + '"' + (i === idx ? ' aria-current="page"' : '') + '>' + esc(l.title) + '</a></li>'; }).join('');
+  if (!aside) {
+    aside = document.createElement('aside');
+    aside.className = 'lnav';
+    aside.id = 'toc';
+    aside.setAttribute('aria-label', 'Lesson menu');
+    aside.innerHTML = '<button type="button" id="tochide" class="toc-btn" aria-controls="toc" aria-label="Hide contents" title="Hide contents">' + ICON + '</button>' +
+      '<details><summary>Contents</summary><div class="lnav-body">' +
+      '<p class="lnav-h">On this page</p><ol class="lnav-secs">' + secsHtml + '</ol>' +
+      '<p class="lnav-h">Lessons</p><ol class="lnav-lessons">' + lessonsHtml + '</ol></div></details>';
+    header.parentNode.insertBefore(aside, header.nextSibling);
+  } else {
+    if (!aside.id) aside.id = 'toc';
+    var secsOl = aside.querySelector('.lnav-secs');
+    if (secsOl) secsOl.innerHTML = secsHtml;
+    var lessOl = aside.querySelector('.lnav-lessons');
+    if (lessOl) lessOl.innerHTML = lessonsHtml;
+  }
+  var showBtn = document.getElementById('tocshow');
+  if (!showBtn) {
+    showBtn = document.createElement('button');
+    showBtn.type = 'button';
+    showBtn.id = 'tocshow';
+    showBtn.className = 'toc-btn';
+    showBtn.setAttribute('aria-controls', aside.id);
+    showBtn.setAttribute('aria-label', 'Show contents');
+    showBtn.setAttribute('title', 'Show contents');
+    showBtn.innerHTML = ICON;
+    aside.parentNode.insertBefore(showBtn, aside);
+  }
+  var hideBtn = document.getElementById('tochide');
+  var setToc = function (hidden) {
+    document.body.classList.toggle('notoc', hidden);
+    try { localStorage.setItem('ram-toc-hidden', hidden ? '1' : '0'); } catch (e) {}
+  };
+  if (hideBtn) hideBtn.addEventListener('click', function () { setToc(true); });
+  if (showBtn) showBtn.addEventListener('click', function () { setToc(false); });
   var details = aside.querySelector('details');
   var wide = window.matchMedia('(min-width: 1280px)');
   var fit = function () { details.open = wide.matches; };

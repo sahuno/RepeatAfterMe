@@ -7,7 +7,7 @@ header.lesson { padding: 40px 0 16px; display: flex; flex-direction: column; gap
 
 /* One raw RepeatMasker row */
 .rawwrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; }
-table.raw { border-collapse: collapse; font-family: var(--mono); font-size: 0.8rem; white-space: nowrap; }
+table.raw { border-collapse: collapse; min-width: 100%; font-family: var(--mono); font-size: 0.8rem; white-space: nowrap; }
 table.raw th, table.raw td { padding: 6px 10px; text-align: left; border-bottom: 1px solid var(--rule); }
 table.raw th { color: var(--muted); font-weight: 400; }
 table.raw td { color: var(--muted); }
@@ -54,13 +54,14 @@ svg.ice g.off { opacity: 0.4; }
 svg.ice g.dim g.off { opacity: 1; } /* the row is already dimmed; do not multiply the two */
 svg.ice polygon.funnel { fill: var(--genome-2); opacity: 0.55; pointer-events: none; }
 .controls select { font: 0.9rem var(--mono); color: var(--ink); background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 5px 8px; max-width: 100%; }
-figcaption, .foot { font-size: 0.9rem; color: var(--ink-2); max-width: 75ch; }
+figcaption, .foot { font-size: 0.9rem; color: var(--ink-2); }
+figcaption p + p { margin-top: 8px; }
 
 /* Detail panel */
 .panel { background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; font-size: 0.95rem; }
 .panel .path { font-family: var(--mono); font-size: 0.85rem; color: var(--muted); overflow-wrap: anywhere; }
 .panel .path b { color: var(--ink); font-weight: 600; }
-table.cmp { border-collapse: collapse; font-size: 0.92rem; width: 100%; max-width: 520px; }
+table.cmp { border-collapse: collapse; font-size: 0.92rem; width: 100%; }
 table.cmp th, table.cmp td { padding: 4px 10px 4px 0; text-align: left; border-bottom: 1px solid var(--rule); vertical-align: top; }
 table.cmp thead th { font-family: var(--display); font-size: 0.78rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
 table.cmp td { font-family: var(--mono); font-size: 0.85rem; font-variant-numeric: tabular-nums; }

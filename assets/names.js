@@ -571,19 +571,19 @@
   var FLAGS = {
     b1: {
       go: { sp: 'mouse', zoom: 'SINE' + SEP + 'Alu', sel: 'SINE' + SEP + 'Alu' },
-      note: function () { return 'In mouse, B1 and its relatives (PB1, B1F) are filed in family <b>Alu</b>. B1 and Alu both descend from the same RNA gene, 7SL. RepeatMasker files them together, but B1 is not Alu. Mouse SINE/Alu covers ' + share('SINE|Alu', 'mouse') + ' of the mouse genome; human SINE/Alu covers ' + share('SINE|Alu', 'human') + ' of the human genome. Switch species to compare.'; }
+      note: function () { return 'In mouse, RepeatMasker files B1 and its relatives (PB1, B1F) under the family name <b>Alu</b>. Both B1 and human Alu descend from the same 7SL RNA gene, so the table groups them under one label. Mouse does not carry human Alu. Mouse SINE/Alu covers ' + share('SINE|Alu', 'mouse') + ' of the mouse genome, and human SINE/Alu covers ' + share('SINE|Alu', 'human') + ' of the human genome. Switch species to compare.'; }
     },
     q: {
       go: { zoom: '', sel: 'DNA?' },
-      note: function () { var m = qClasses('mouse'), h = qClasses('human'); return '<b>DNA?</b> is its own label, separate from <b>DNA</b>. Filter on class "DNA" and these rows drop out. Mouse has ' + m.length + ' classes with a "?" (' + m.join(', ') + '); human has ' + h.length + ' (' + h.join(', ') + '). Families can carry one too, such as <b>ERVK?</b> in mouse. ' + (S.view === 'sankey' ? 'Only DNA? is drawn in the Sankey view; the other "?" classes are too thin and sit in the "smaller" bar. Switch to Tree to see them.' : 'The "?" classes are the thin striped boxes right of the coloured ones.'); }
+      note: function () { var m = qClasses('mouse'), h = qClasses('human'); return 'RepeatMasker stores <b>DNA?</b> as a separate label from <b>DNA</b>. If you filter your table for class "DNA", every row labelled "DNA?" drops out. Mouse has ' + m.length + ' classes ending in "?" (' + m.join(', ') + '), and human has ' + h.length + ' (' + h.join(', ') + '). Family names can carry "?" too, such as <b>ERVK?</b> in mouse. ' + (S.view === 'sankey' ? 'In the Sankey view only DNA? is wide enough to draw; the other "?" classes sit inside the "smaller" bar. Switch to Tree to see them.' : 'The "?" classes appear as thin striped boxes to the right of the solid coloured ones.'); }
     },
     iap: {
       go: { sp: 'mouse', zoom: 'LTR' + SEP + 'ERVK', sel: 'LTR' + SEP + 'ERVK' + SEP + 'IAPEz-int' },
-      note: function () { return '<b>IAPEz-int</b> is the inside, or body, of a family of mouse endogenous retrovirus-like elements called IAP, for intracisternal A-particle ("-int" means internal). Its ends, the long terminal repeats, are filed under several other names, most often <b>IAPLTR1a_Mm</b> and <b>IAPLTR1_Mm</b>. That one element has several names and separate rows: ' + rowsOf('LTR|ERVK|IAPEz-int', 'mouse') + ' body rows in mouse, and ' + rowsOf('LTR|ERVK|IAPLTR1a_Mm', 'mouse') + ' and ' + rowsOf('LTR|ERVK|IAPLTR1_Mm', 'mouse') + ' rows for those two end names. <a href="ltr.html">LTR ends and -int bodies</a> shows which ends sit next to which body.'; }
+      note: function () { return '<b>IAPEz-int</b> is the internal body of a mouse endogenous retrovirus group called intracisternal A-particle (IAP). The suffix "-int" marks the inner body. RepeatMasker files its matching ends (long terminal repeats, or LTRs) under separate names, most often <b>IAPLTR1a_Mm</b> and <b>IAPLTR1_Mm</b>. One viral element therefore spans separate rows with different names: ' + rowsOf('LTR|ERVK|IAPEz-int', 'mouse') + ' body rows in mouse, alongside ' + rowsOf('LTR|ERVK|IAPLTR1a_Mm', 'mouse') + ' rows for IAPLTR1a_Mm and ' + rowsOf('LTR|ERVK|IAPLTR1_Mm', 'mouse') + ' rows for IAPLTR1_Mm. See <a href="ltr.html">LTR ends and -int bodies</a> to match ends to their bodies.'; }
     },
     only: {
       go: { sp: 'mouse', zoom: 'SINE', sel: 'SINE' + SEP + 'B2' },
-      note: function () { return 'The human table has no family labelled <b>B2</b> or <b>B4</b>. In mouse they cover ' + share('SINE|B2', 'mouse') + ' and ' + share('SINE|B4', 'mouse') + ' of the genome. Switch to human and their ' + (S.view === 'sankey' ? 'bars' : 'boxes') + ' shrink to nothing. In the other direction, human <b>SVA</b> (class Retroposon, ' + share('Retroposon|SVA', 'human') + ' of the human genome) has no mouse label.'; }
+      note: function () { return 'The human table has no family called <b>B2</b> or <b>B4</b>. In mouse, those two SINE families cover ' + share('SINE|B2', 'mouse') + ' and ' + share('SINE|B4', 'mouse') + ' of the genome. Switch to human and their ' + (S.view === 'sankey' ? 'bars' : 'boxes') + ' disappear. In the opposite direction, human <b>SVA</b> (class Retroposon, ' + share('Retroposon|SVA', 'human') + ' of the human genome) has no mouse label.'; }
     }
   };
   function flag(id, opts) {
@@ -632,6 +632,11 @@
       out.innerHTML = msg;
     }
     toy.addEventListener('change', upd);
+    var toyReset = document.getElementById('toyreset');
+    if (toyReset) toyReset.addEventListener('click', function () {
+      Array.prototype.forEach.call(toy.querySelectorAll('input'), function (b) { b.checked = true; });
+      upd();
+    });
     upd();
   })();
 

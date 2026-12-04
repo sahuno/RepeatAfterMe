@@ -4,17 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>LTR ends and -int bodies · Repeat After Me</title>
-<meta name="description" content="RepeatMasker files a retrovirus-like copy as a body (-int) and two ends (LTRs) with separate names. Rebuilt from the real mouse and human genomes: which ends go with which body, and how many ends have lost their body.">
+<meta name="description" content="RepeatMasker splits an endogenous retrovirus copy into a body (-int) and two ends (LTRs) under separate names. Explore real mouse and human genomes to see which ends pair with which body and how many ends are solo LTRs.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=JetBrains+Mono:wght@400;600&display=swap">
-<link rel="stylesheet" href="assets/site.css?v=513387c1">
-<link rel="stylesheet" href="assets/names.css?v=3e422b49">
-<link rel="stylesheet" href="assets/ltr.css?v=d66aea80">
+<link rel="stylesheet" href="assets/site.css?v=87ce601e">
+<link rel="stylesheet" href="assets/names.css?v=cc5955a0">
+<link rel="stylesheet" href="assets/ltr.css?v=16013ced">
 <script src="data/names.js?v=2d271042" defer></script>
 <script src="data/ltr.js?v=02200172" defer></script>
-<script src="assets/ltr.js?v=294618c7" defer></script>
-<script src="assets/lessonnav.js?v=a285accb" defer></script>
+<script src="assets/ltr.js?v=e7811d7e" defer></script>
+<script src="assets/lessonnav.js?v=c02d1bc3" defer></script>
+<style>
+@page { margin: 18mm 16mm 20mm; @bottom-center { content: counter(page) " of " counter(pages); font: 10pt system-ui, sans-serif; color: #555; } }
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -31,9 +34,32 @@
 </nav>
 
 <header class="lesson">
-  <div class="eyebrow">Lesson · Naming</div>
+  <div class="eyebrow">Lesson 02 · Naming</div>
   <h1>LTR ends and -int bodies</h1>
-  <p class="lede">A retrovirus-like copy is one piece of DNA, but the RepeatMasker table splits it into rows with different names: a body ending in "-int", and two ends called LTRs. Many ends have no body left.</p>
+  <p class="lede">An endogenous retrovirus (ERV) is an ancient retrovirus that inserted its DNA into a host chromosome. Each full copy (a provirus) is one piece of DNA: a middle body carrying viral genes, flanked by two identical long terminal repeats (LTRs). RepeatMasker splits that copy into separate rows with different names, and many LTRs have lost their body altogether.</p>
+  <details class="defbox">
+    <summary>Terms defined in this lesson (9)</summary>
+    <dl>
+      <dt>Endogenous retrovirus (ERV)</dt>
+      <dd>A retrovirus whose DNA integrated into a germline cell and passed down through host generations.</dd>
+      <dt>Provirus</dt>
+      <dd>One complete retroviral DNA copy in the host genome, made of a 5′ LTR, an internal body, and a 3′ LTR.</dd>
+      <dt>Long terminal repeat (LTR)</dt>
+      <dd>The matching DNA sequence at both ends of a provirus. The 5′ (left) LTR acts as the promoter that starts transcription.</dd>
+      <dt>Internal body (<code>-int</code> or <code>-I</code>)</dt>
+      <dd>The middle section of a provirus that carries viral genes, named with <code>-int</code> or <code>-I</code> in RepeatMasker.</dd>
+      <dt>Solo LTR</dt>
+      <dd>A single LTR left behind after recombination cuts out the viral body between the two ends.</dd>
+      <dt>Recombination</dt>
+      <dd>A DNA repair event that aligns two matching stretches (here the two LTRs) and loops out the DNA between them.</dd>
+      <dt><code>milliDiv</code></dt>
+      <dd>A RepeatMasker column measuring how far a copy differs from its consensus sequence, in tenths of a percent (18 means 1.8%).</dd>
+      <dt>Spearman rank correlation</dt>
+      <dd>A number from -1 to +1 showing whether higher values of one measure go with higher values of another. Here 1 means a steady rise, and 0 means no link.</dd>
+      <dt>Multi-mapping read</dt>
+      <dd>An RNA-seq read that aligns equally well to two or more places in the genome, so the aligner cannot assign it to one copy.</dd>
+    </dl>
+  </details>
   <div class="controls stickybar">
     <div class="seg" role="group" aria-label="Species">
       <span class="lab">Species</span>
@@ -44,20 +70,39 @@
   </div>
 </header>
 
+<aside class="lnav" id="toc" aria-label="Lesson menu">
+  <button type="button" id="tochide" class="toc-btn" aria-controls="toc" aria-label="Hide contents" title="Hide contents"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2.5" y="4" width="15" height="12" rx="3"/><path d="M7 7.5v5" stroke-linecap="round"/></svg></button>
+  <details>
+    <summary>Contents</summary>
+    <div class="lnav-body">
+      <p class="lnav-h">On this page</p>
+      <ol class="lnav-secs">
+        <li><a href="#copy">One copy, several rows</a></li>
+        <li><a href="#pairs">Which ends go with which body</a></li>
+        <li><a href="#solo">How many ends still have a body</a></li>
+        <li><a href="#age">Older groups have more solo LTRs</a></li>
+        <li><a href="#counts">What this does to RNA-seq counts</a></li>
+      </ol>
+      <p class="lnav-h">Lessons</p>
+      <ol class="lnav-lessons"></ol>
+    </div>
+  </details>
+</aside>
+
 <section id="copy">
   <h2>One copy, several rows</h2>
-  <p>This is a real copy from the genome, drawn to scale. LTR stands for long terminal repeat: the same sequence sits at both ends.</p>
+  <p>Below is one real provirus from the genome, drawn to scale alongside a solo LTR. Both ends of a fresh provirus start with the exact same DNA sequence, yet RepeatMasker files the ends and the middle body on separate rows.</p>
   <figure class="ice">
     <div class="icebox"><svg id="copysvg" class="chart" role="img" aria-label="A real provirus drawn to scale: an LTR, the body, and a second LTR, with a solo LTR below on the same scale."></svg></div>
     <div class="rawwrap"><table class="raw rows" id="copyrows" aria-label="The RepeatMasker rows for this copy"></table></div>
-    <p class="muted" style="font-size:0.88rem">Columns as in the UCSC table: genoName is the chromosome; genoStart and genoEnd are positions; milliDiv is how much the row differs from its reference sequence, in tenths of a percent (18 = 1.8%).</p>
+    <p class="muted" style="font-size:0.88rem">Column names follow the University of California, Santa Cruz (UCSC) Genome Browser table. The <code>genoName</code> column names the chromosome, and <code>genoStart</code> and <code>genoEnd</code> give coordinates in base pairs (bp). The <code>milliDiv</code> column measures how far the row differs from its consensus sequence, in tenths of a percent (18 means 1.8%).</p>
     <p class="note" id="copynote"></p>
   </figure>
 </section>
 
 <section id="pairs">
   <h2>Which ends go with which body</h2>
-  <p>The table does not record which end belongs to which body, but their positions show it: for every body, the script ltr_structure.py looked for an LTR on the same strand right next to it.</p>
+  <p>The RepeatMasker table does not record which LTR name belongs to which <code>-int</code> body. Genome position reveals the pairing. For every body row, we checked which LTR rows sit directly beside it on the same DNA strand.</p>
   <div class="controls">
     <label class="seg"><span class="lab">Body</span> <select id="bodypick"></select></label>
   </div>
@@ -69,7 +114,7 @@
 
 <section id="solo">
   <h2>How many ends still have a body</h2>
-  <p>When the two ends of a copy recombine, the body between them is cut out and one end stays behind: a solo LTR. Recombination between two different proviruses can also leave one. The <a href="./#classes">homepage animation</a> shows it in the LTR mode.</p>
+  <p>When a cell's repair machinery aligns the two matching ends of a provirus, recombination cuts out the middle body and leaves one solo LTR behind. Recombination between two different proviruses can also leave a solo LTR. The <a href="./#classes">homepage animation</a> walks through this in LTR mode.</p>
   <div class="controls">
     <div class="seg" role="group" aria-label="Distance rule">
       <span class="lab">Next to means within</span>
@@ -78,7 +123,12 @@
       <button type="button" data-d="1000" aria-pressed="false">1000 bp</button>
     </div>
   </div>
-  <p class="muted" style="font-size:0.9rem">Cases the rule gets wrong: a body broken by an insertion longer than 300 bp counts as two bodies with one end each; an LTR that later landed next to a body can be taken for its end; two proviruses in a row that share their middle LTR count as one with both ends and one with one end.</p>
+  <p class="muted" style="font-size:0.9rem">Where this distance rule miscounts:</p>
+  <ul class="caveats">
+    <li>A body split by a later insertion longer than 300 bp counts as two bodies with one end each.</li>
+    <li>An unrelated LTR that later landed next to a body can look like its original end.</li>
+    <li>Two proviruses in a row that share a middle LTR count as one copy with two ends and one copy with one end.</li>
+  </ul>
   <figure class="ice">
     <div class="icebox"><svg id="solosvg" class="chart" role="img" aria-label="Two stacked bars for the chosen group: its LTRs split into with a body and solo, and its bodies split into both ends, one end, and alone."></svg></div>
     <p class="note" id="solonote"></p>
@@ -88,7 +138,7 @@
 
 <section id="age">
   <h2>Older groups have more solo LTRs</h2>
-  <p>Each dot is one group: a body name and its LTR names. Further right means older: its copies differ more from their reference sequence. Higher means a larger share of its LTRs are solo. Tap a dot to pick that group, or pick it in the Body menu above.</p>
+  <p>Copies pick up random mutations over evolutionary time, so older groups drift further from their consensus sequence. Each dot below is one ERV group (a body name paired with its LTR names). Dots further right are older, and dots higher up have a larger share of solo LTRs. Tap a dot to select that group, or pick it in the Body menu above.</p>
   <figure class="ice">
     <div class="icebox scatterbox"><svg id="agesvg" class="chart" role="img" aria-label="Scatter plot: each group's age against its share of solo LTRs. Older groups have more solo LTRs."></svg><div class="tip" id="agetip" hidden></div></div>
     <div class="legend" id="agelegend"></div>
@@ -97,8 +147,8 @@
 </section>
 
 <section id="counts">
-  <h2>What this does to your counts</h2>
-  <p>Reads counted for an LTR name come from every row with that name. Pick a name to see what those rows are.</p>
+  <h2>What this does to RNA-seq counts</h2>
+  <p>When you count RNA-seq reads by subfamily, the count for an LTR name sums reads from every row carrying that name. Pick an LTR name below to see what mix of copies its count pools together.</p>
   <div class="controls">
     <label class="seg"><span class="lab">LTR name</span> <select id="ltrpick"></select></label>
   </div>
@@ -109,7 +159,10 @@
 </section>
 
 <footer>
-  <div class="sources" id="sources"></div>
+  <details class="refs" id="refs">
+    <summary><span class="show">Show data sources and references</span><span class="hide">Hide data sources and references</span></summary>
+    <div class="sources" id="sources"></div>
+  </details>
   <div>Made by Samuel Ahuno. Colours: Okabe-Ito palette, colour-blind safe.</div>
 </footer>
 

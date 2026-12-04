@@ -89,20 +89,20 @@
     var names = {}; pv.rows.forEach(function (r) { names[r[2]] = 1; });
     var bodyRows = pv.rows.filter(isBody).length;
     var bodyR = pv.rows.filter(isBody), touching = bodyR.every(function (r, i) { return i === 0 || r[0] === bodyR[i - 1][1]; });
-    var t = main().examples[S.body] ? '' : '<b>No clean whole copy of ' + esc(S.body) + ' was found</b> (both ends with the same name and no other rows inside), so this figure shows the default ' + esc(DEF[S.sp].body) + ' copy instead. ';
-    t += 'In the table this one copy is <b>' + pv.rows.length + ' rows</b> with <b>' + Object.keys(names).length + ' names</b>' +
-      (bodyRows > 1 ? '; the body alone is split over ' + bodyRows + ' rows' + (touching ? ' that meet exactly, so the split is in the table, not in the DNA' : '') : '') + '. ';
+    var t = main().examples[S.body] ? '' : '<b>No clean whole copy of ' + esc(S.body) + ' appeared in this genome</b> (both ends with the same name and no inserted rows inside). This figure shows the default ' + esc(DEF[S.sp].body) + ' copy instead. ';
+    t += 'RepeatMasker splits this single copy into <b>' + pv.rows.length + ' rows</b> under <b>' + Object.keys(names).length + ' names</b>.' +
+      (bodyRows > 1 ? ' The body alone spans ' + bodyRows + ' rows' + (touching ? ' that meet end to end, so the split is in the table rather than in the DNA.' : '.') : '') + ' ';
     var pr = sp().pair;
     var endsRows = pv.rows.filter(function (r) { return !isBody(r); });
     if (pr && endsRows.length === 2 && pr.chrom === pv.chrom && pr.ltr1[0] === endsRows[0][0] && pr.ltr2[1] === endsRows[1][1]) {
-      t += 'Its two ends, compared base by base, match at <b>' + fmt(pr.identical) + ' of ' + fmt(pr.len1) + '</b> positions. ' +
+      t += 'Compared base by base, its two ends match at <b>' + fmt(pr.identical) + ' of ' + fmt(pr.len1) + '</b> positions. ' +
         '<span class="q">"Because the LTRs are identical at the time of integration, the number of differences between the LTRs can be used to infer the relative age of a provirus"</span> (Subramanian et al. 2011). ' +
-        'This is therefore a young copy. The script picked the youngest intact copy it could find, so it is a best case. Gene conversion or recombination can also make two ends look more alike than their age suggests. ' +
-        'A sequencing read lying wholly inside one end fits the other end equally well, unless it covers one of the few differences. ';
+        'Those matching bases mark a young copy, because we picked the youngest intact example in the genome. Gene conversion or recombination can also keep two ends more similar than their age suggests. ' +
+        'Any read lying wholly inside one end also fits the other end, unless it crosses one of the rare differences. ';
     } else {
-      t += 'The base-by-base comparison of the two ends is shown for the default copy of each species. ';
+      t += 'We show the base-by-base end comparison for the default copy of each species. ';
     }
-    t += 'See it in the UCSC Genome Browser: <a href="' + ucsc(asm, pv.chrom, pv.start, pv.end) + '">this copy</a>, <a href="' + ucsc(asm, so.chrom, so.start, so.end) + '">the solo LTR</a>.';
+    t += 'Inspect these coordinates in the UCSC Genome Browser: <a href="' + ucsc(asm, pv.chrom, pv.start, pv.end) + '">this copy</a>, <a href="' + ucsc(asm, so.chrom, so.start, so.end) + '">the solo LTR</a>.';
     $('copynote').innerHTML = t;
   }
 
@@ -134,9 +134,9 @@
 
     put(svg, W, y + 4, o.join(''));
     var g = main().groups[S.body], all = main().sameEnds;
-    $('flanknote').innerHTML = 'The table files these as separate subfamilies; in the genome most of them sit at the ends of the same body, <b>' + esc(S.body) + '</b>. Short bars can be chance neighbours. ' +
-      'Of its ' + fmt(g.b[0]) + ' copies with an end on both sides, <b>' + pc(g.se, g.b[0]) + '%</b> carry the same name at both ends. Across all ' + SPNAME[S.sp] + ' groups it is ' + pc(all[0], all[1]) + '%. Different names at the two ends of one copy can be naming noise or a real recombinant.' +
-      (anyOther ? ' Bars marked * sit next to another body more often: ' + fl.filter(function (f) { return spread[f[0]] && spread[f[0]][0][0] !== S.body; }).map(function (f) { return esc(f[0]) + ' next to ' + esc(spread[f[0]][0][0]); }).join('; ') + '.' : '');
+    $('flanknote').innerHTML = 'RepeatMasker lists these LTRs as separate subfamilies, yet most of them sit at the ends of the same body, <b>' + esc(S.body) + '</b>. Very short bars can reflect chance neighbours. ' +
+      'Among the ' + fmt(g.b[0]) + ' copies of ' + esc(S.body) + ' with an end on both sides, <b>' + pc(g.se, g.b[0]) + '%</b> carry the same LTR name at both ends (across all ' + SPNAME[S.sp] + ' groups, ' + pc(all[0], all[1]) + '% do). Mismatched names at the two ends can reflect either naming noise or a real recombinant copy.' +
+      (anyOther ? ' Bars marked * sit next to a different body more often: ' + fl.filter(function (f) { return spread[f[0]] && spread[f[0]][0][0] !== S.body; }).map(function (f) { return esc(f[0]) + ' next to ' + esc(spread[f[0]][0][0]); }).join('; ') + '.' : '');
   }
 
   // ---------- 3. how many ends still have a body ----------
@@ -174,19 +174,19 @@
     put(svg, W, ly + 8, o.join(''));
     var shares = ['50', '200', '1000'].map(function (D) { var x = sp().byD[D].groups[S.body]; return x ? pc(x.l[1], x.l[0] + x.l[1]) + '%' : 'n/a'; });
     var boths = ['50', '200', '1000'].map(function (D) { var x = sp().byD[D].groups[S.body]; return x ? fmt(x.b[0]) : 'n/a'; });
-    $('solonote').innerHTML = '<b>' + pc(g.l[1], g.l[0] + g.l[1]) + '%</b> of these LTRs have no body within ' + S.d + ' bp; ' + fmt(g.sf) + ' of those solo LTRs are near full length (at least 80% of their reference sequence). ' +
-      'At 50 / 200 / 1000 bp the solo share is ' + shares.join(' / ') + ', and the bodies with both ends number ' + boths.join(' / ') + ': the rule moves the second more than the first. "Solo" here means no body row nearby, not a proven recombination.';
+    $('solonote').innerHTML = '<b>' + pc(g.l[1], g.l[0] + g.l[1]) + '%</b> of these LTRs have no body within ' + S.d + ' bp. Of those solo LTRs, ' + fmt(g.sf) + ' are near full length (at least 80% of their consensus sequence). ' +
+      'Across the 50, 200 and 1,000 bp rules, the solo share runs ' + shares.join(' / ') + ', and two-ended bodies number ' + boths.join(' / ') + '. Changing the distance moves the body count more than the solo share. Here "solo" means no body row sits nearby, not a proven recombination event.';
     drawCheck();
   }
   function drawCheck() {
     var h = L.species.human.byD[S.d].groups['HERVK-int'], v = L.validation;
     if (!h) { $('check').innerHTML = ''; return; }
     $('check').innerHTML = '<h3>Compared with a published count</h3>' +
-      '<p>HERV-K (HML-2) is a group of human endogenous retroviruses, the most recently active in the human genome. Subramanian et al. 2011 found its proviruses with BLAT (a fast sequence-search tool), starting from K113, a well-studied HML-2 provirus, plus 8 more from RepeatMasker. They found its solo LTRs from RepeatMasker rows. Their solo count therefore comes from a method much like this page\'s, on an older genome build and annotation: a consistency check, not an independent one.</p>' +
+      '<p>Human endogenous retrovirus K (HERV-K, subgroup HML-2) is the most recently active retrovirus group in the human genome. Subramanian et al. (2011) mapped its proviruses with the BLAST-Like Alignment Tool (BLAT, a fast sequence-search tool), starting from the reference copy K113 plus 8 more from RepeatMasker. They counted its solo LTRs directly from RepeatMasker rows on an older genome build (hg19). That comparison checks consistency between similar methods rather than giving an independent proof.</p>' +
       '<table><tr><th></th><th>This page (hg38, within ' + S.d + ' bp)</th><th>Subramanian et al. 2011 (hg19)</th></tr>' +
-      '<tr><td>Solo LTRs, near full length</td><td class="n">' + fmt(h.sf) + ' (at least 80% of the reference)</td><td class="n">' + fmt(v.soloLTRs) + ' (' + v.soloRule + ')</td></tr>' +
+      '<tr><td>Solo LTRs, near full length</td><td class="n">' + fmt(h.sf) + ' (at least 80% of the consensus)</td><td class="n">' + fmt(v.soloLTRs) + ' (' + v.soloRule + ')</td></tr>' +
       '<tr><td>Proviruses</td><td class="n">' + fmt(h.b[0]) + ' with both ends, ' + fmt(h.b[1]) + ' with one, ' + fmt(h.b[2]) + ' body alone</td><td class="n">' + fmt(v.proviruses) + ' (full-length and near full-length)</td></tr></table>' +
-      '<p class="muted">The provirus counts are not like for like: a body here is any stretch of HERVK-int, however short.</p>';
+      '<p class="muted">The provirus rows are not like for like: here a body is any stretch of HERVK-int, however short.</p>';
   }
 
   // ---------- 4. older groups have fewer bodies left ----------
@@ -202,7 +202,7 @@
     for (var t = 0; t <= 100; t += 25) o.push('<line class="grid" x1="' + ml + '" y1="' + Y(t) + '" x2="' + (ml + pw) + '" y2="' + Y(t) + '"/><text class="sm" x="' + (ml - 6) + '" y="' + (Y(t) + 4) + '" text-anchor="end">' + t + '%</text>');
     for (var xv = 0; xv <= xmax; xv += 5) o.push('<line class="axis" x1="' + X(xv) + '" y1="' + (mt + ph) + '" x2="' + X(xv) + '" y2="' + (mt + ph + 5) + '"/><text class="sm" x="' + X(xv) + '" y="' + (mt + ph + 18) + '" text-anchor="middle">' + xv + '%</text>');
     o.push('<line class="axis" x1="' + ml + '" y1="' + (mt + ph) + '" x2="' + (ml + pw) + '" y2="' + (mt + ph) + '"/>');
-    o.push('<text class="sm" x="' + (ml + pw) + '" y="' + (H - 4) + '" text-anchor="end">median difference of its LTRs from their reference → older</text>');
+    o.push('<text class="sm" x="' + (ml + pw) + '" y="' + (H - 4) + '" text-anchor="end">' + (W < 460 ? '% from consensus → older' : 'median difference of its LTRs from consensus → older') + '</text>');
     o.push('<text class="sm" x="' + ml + '" y="' + (H - 4) + '">solo LTRs (%) ↑</text>');
     keys.sort(function (a, b) { return (g[b].l[0] + g[b].l[1]) - (g[a].l[0] + g[a].l[1]); });
     var selXY = null;
@@ -223,9 +223,9 @@
     $('agelegend').innerHTML = FAM.filter(function (f) { return fams[f[0]]; }).map(function (f) { return '<span><i style="background:' + f[1] + '"></i>' + f[0] + '</span>'; }).join('') +
       (fams.other ? '<span><i style="background:var(--f-other)"></i>other families</span>' : '') + '<span class="muted">Dot size: number of LTRs</span>';
     var gs = g[S.body];
-    $('agenote').innerHTML = 'Rank correlation (Spearman: 1 means older groups always have a higher solo share, 0 means no link) between age and solo share: <b>' + cur().rho.toFixed(2) + '</b> across ' + cur().nGroups + ' ' + SPNAME[S.sp] + ' groups with at least 50 LTRs. ' +
-      'That fits solo LTRs piling up over time by recombination. But old bodies also decay until RepeatMasker breaks them up, renames them or misses them, and LTR fragments of any length count as solo here; both raise the solo share without recombination. The correlation describes these tables and gives no recombination rate.' +
-      (gs ? ' <b>' + esc(S.body) + '</b>: ' + (gs.div / 10).toFixed(1) + '% median difference, ' + pc(gs.l[1], gs.l[0] + gs.l[1]) + '% solo.' : '');
+    $('agenote').innerHTML = 'Across ' + cur().nGroups + ' ' + SPNAME[S.sp] + ' groups with at least 50 LTRs, age and solo share show a Spearman rank correlation of <b>' + cur().rho.toFixed(2) + '</b> (1 means older groups always have a higher solo share; 0 means no link). ' +
+      'That trend fits solo LTRs building up over time through recombination. Two table effects also raise the solo share in older groups without recombination. Decayed bodies break up or drop out of RepeatMasker, and short LTR fragments still count as solo here. This correlation describes the table and gives no recombination rate.' +
+      (gs ? ' <b>' + esc(S.body) + '</b>: ' + (gs.div / 10).toFixed(1) + '% median difference from consensus, ' + pc(gs.l[1], gs.l[0] + gs.l[1]) + '% solo.' : '');
   }
   // Dots overlap on small screens, so a tap or hover picks the dot whose centre is nearest the pointer.
   function nearestDot(svg, e) {
@@ -267,11 +267,11 @@
     var partner = (main().spread[S.ltr] || [])[0];
     var pr = sp().pair;
     var items = [
-      'Of ' + fmt(n) + ' copies of <b>' + esc(S.ltr) + '</b>, <b>' + pc(so, n) + '%</b> are solo, ' + pc(sp5, n) + '% start a copy and ' + pc(sp3, n) + '% end one. A read count for ' + esc(S.ltr) + ' adds all of them together.' +
-        (partner ? ' When a copy of this name has a body, it is most often ' + esc(partner[0]) + '.' : ''),
-      'Reads on a body row can only come from places where body sequence remains. Reads on an LTR row can also come from solo LTRs. Either can come from a host gene\'s transcript that runs through the copy, for example inside an intron; <a href="passenger.html">Read-through or own promoter</a> shows how to tell.',
-      'A solo LTR can still act as a promoter: <span class="q">"their inherent promoter activity can affect expression of neighboring genes"</span> (Subramanian et al. 2011). A higher count for an LTR name therefore does not show, by itself, that full-length proviral RNA is being made.',
-      'The two ends of a young copy are identical or nearly so (the ' + SPNAME[S.sp] + ' example in the first figure: ' + fmt(pr.identical) + ' of ' + fmt(pr.len1) + ' bases match), and so are many copies of the same name. A read lying wholly inside one of them fits several places equally well, so the aligner (the program that places each read on the genome) cannot choose. That is the multi-mapping problem; the lesson <a href="multimap.html">Reads that fit many copies</a> covers it.'
+      'Of ' + fmt(n) + ' copies of <b>' + esc(S.ltr) + '</b>, <b>' + pc(so, n) + '%</b> are solo, ' + pc(sp5, n) + '% sit at the 5′ start of a provirus, and ' + pc(sp3, n) + '% sit at the 3′ end. A subfamily count for ' + esc(S.ltr) + ' pools reads from all three.' +
+        (partner ? ' When a copy has a body, that body is most often ' + esc(partner[0]) + '.' : ''),
+      'Reads on a body row can come only from copies that still carry body DNA, whereas reads on an LTR row also include solo LTRs. Either type of read can also come from a host gene reading across a copy inside an intron. See <a href="passenger.html">Read-through or own promoter</a> for how to separate them.',
+      'A solo LTR can still drive transcription on its own: <span class="q">"their inherent promoter activity can affect expression of neighboring genes"</span> (Subramanian et al. 2011). A rising LTR count therefore does not prove that full-length proviral RNA is active.',
+      'The two ends of a young provirus are nearly identical (in the ' + SPNAME[S.sp] + ' example above, ' + fmt(pr.identical) + ' of ' + fmt(pr.len1) + ' bases match). Separate copies of the same LTR subfamily are nearly identical too. A read lying wholly inside one LTR fits several places equally well, so the aligner cannot pick one copy. See <a href="multimap.html">Reads that fit many copies</a> for how aligners handle these multi-mapping reads.'
     ];
     $('takeaways').innerHTML = items.map(function (t) { return '<li>' + t + '</li>'; }).join('');
   }

@@ -4,15 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Class, family, subfamily · Repeat After Me</title>
-<meta name="description" content="Every repeat in a RepeatMasker table has three names: class, family and subfamily. See them as boxes for mouse and human, and learn which one to count.">
+<meta name="description" content="Every transposable element in a RepeatMasker table carries three nested names: class, family and subfamily. Explore mouse and human repeat shares and see why you count subfamilies.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=JetBrains+Mono:wght@400;600&display=swap">
-<link rel="stylesheet" href="assets/site.css?v=513387c1">
-<link rel="stylesheet" href="assets/names.css?v=3e422b49">
+<link rel="stylesheet" href="assets/site.css?v=87ce601e">
+<link rel="stylesheet" href="assets/names.css?v=cc5955a0">
 <script src="data/names.js?v=2d271042" defer></script>
-<script src="assets/names.js?v=15626593" defer></script>
-<script src="assets/lessonnav.js?v=a285accb" defer></script>
+<script src="assets/names.js?v=1fa3f080" defer></script>
+<script src="assets/lessonnav.js?v=c02d1bc3" defer></script>
+<style>
+@page { margin: 18mm 16mm 20mm; @bottom-center { content: counter(page) " of " counter(pages); font: 10pt system-ui, sans-serif; color: #555; } }
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -29,22 +32,59 @@
 </nav>
 
 <header class="lesson">
-  <div class="eyebrow">Lesson · Naming</div>
+  <div class="eyebrow">Lesson 01 · Naming</div>
   <h1>Class, family, subfamily</h1>
-  <p class="lede">Every repeat in the genome carries three names: class, family and subfamily. You count with the smallest one.</p>
+  <p class="lede">Transposable elements are pieces of DNA that copied themselves around the genome over evolutionary time. Because each copy descends from a wider group, repeat tables give it three nested names: class, family and subfamily. Count sequencing reads at the subfamily level so you do not count the same read twice.</p>
+  <details class="defbox">
+    <summary>Terms defined in this lesson (7)</summary>
+    <dl>
+      <dt>Transposable element (TE)</dt>
+      <dd>A stretch of DNA that can copy or move itself to new places in a genome.</dd>
+      <dt>RepeatMasker</dt>
+      <dd>A program that scans a genome sequence and labels every stretch of DNA matching a known repeat.</dd>
+      <dt>Class (<code>repClass</code>)</dt>
+      <dd>The broadest repeat group, named after how an element copies itself. Examples are long interspersed nuclear element (LINE), short interspersed nuclear element (SINE), long terminal repeat (LTR), and DNA transposon.</dd>
+      <dt>Family (<code>repFamily</code>)</dt>
+      <dd>A group of related repeats inside one class, such as <code>L1</code> inside <code>LINE</code> or endogenous retrovirus K (<code>ERVK</code>) inside <code>LTR</code>.</dd>
+      <dt>Subfamily (<code>repName</code>)</dt>
+      <dd>The narrowest repeat label in the table, matching one ancestral sequence such as <code>L1Md_T</code>.</dd>
+      <dt>Simple repeat</dt>
+      <dd>A short pattern of bases repeated back to back, such as <code>(CA)n</code>, rather than a transposable element.</dd>
+      <dt>Sankey diagram</dt>
+      <dd>A chart of bars joined by ribbons, where ribbon width shows how much of a parent group belongs to each child group.</dd>
+    </dl>
+  </details>
 </header>
 
+<aside class="lnav" id="toc" aria-label="Lesson menu">
+  <button type="button" id="tochide" class="toc-btn" aria-controls="toc" aria-label="Hide contents" title="Hide contents"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2.5" y="4" width="15" height="12" rx="3"/><path d="M7 7.5v5" stroke-linecap="round"/></svg></button>
+  <details>
+    <summary>Contents</summary>
+    <div class="lnav-body">
+      <p class="lnav-h">On this page</p>
+      <ol class="lnav-secs">
+        <li><a href="#row">One row of the RepeatMasker table</a></li>
+        <li><a href="#tree">Genome share by class, family and subfamily</a></li>
+        <li><a href="#traps">Four misleading labels</a></li>
+        <li><a href="#count">Which name level to count</a></li>
+      </ol>
+      <p class="lnav-h">Lessons</p>
+      <ol class="lnav-lessons"></ol>
+    </div>
+  </details>
+</aside>
+
 <section id="row">
-  <h2>One row of the table</h2>
-  <p>RepeatMasker is the program that finds repeats in a genome. Its table has one row per repeat fragment. This is the first transposon row on chromosome 1. Tap a name.</p>
+  <h2>One row of the RepeatMasker table</h2>
+  <p>RepeatMasker scans a reference genome and writes one row for every repeat stretch it finds. The row below is the first transposable element on chromosome 1 in mouse (genome build mm10). Tap any coloured name to light up that level in the chart below.</p>
   <div class="rawwrap"><table class="raw" id="raw" aria-label="One row of the RepeatMasker table"></table></div>
-  <p class="muted" style="font-size:0.9rem">The table lists the smallest name first. Scroll left for the grey columns: positions and scores, not names.</p>
+  <p class="muted" style="font-size:0.9rem">The table puts the smallest name (<code>repName</code>, the subfamily) before the wider ones (<code>repClass</code> and <code>repFamily</code>). Scroll left to see the grey columns, which store chromosome coordinates and alignment scores rather than names.</p>
 </section>
 
 <section id="tree">
-  <h2>Class, family, subfamily</h2>
-  <p>Each row of boxes is one level of name. Box width is the share of the genome. Tap a box to look inside it. Tap a chromosome in the top row, or pick one from the Chromosome menu, to see the repeats on that chromosome alone.</p>
-  <p>The View switch draws the same names as a Sankey diagram: bars joined by ribbons, where a ribbon's thickness is how much of the parent name goes into the child name.</p>
+  <h2>Genome share by class, family and subfamily</h2>
+  <p>Each row of boxes shows one naming level, from the whole genome down to individual subfamilies. Box width shows that group's share of the genome. Tap a box to zoom inside it. Tap a chromosome in the top row, or pick one in the Chromosome menu, to view that chromosome alone.</p>
+  <p>Switch View to Sankey to draw the same groups as bars joined by ribbons. Ribbon width shows how much of a parent group belongs to each smaller group.</p>
   <div class="controls">
     <div class="seg" role="group" aria-label="View">
       <span class="lab">View</span>
@@ -71,22 +111,21 @@
     <p class="note" id="flagnote" aria-live="polite"></p>
     <div class="panel" id="panel" aria-live="polite"></div>
     <figcaption id="icecap">
-      With Bases width and the whole tree in view, the top row is the genome cut into chromosomes by length. Pick a chromosome and the rows below show only that chromosome: box width becomes the share of that chromosome, and the panel compares it with the whole genome. Boxes are shares, never positions along a chromosome.
-      Bases: box width = bases covered. Rows: box width = rows in the table; one inserted copy can be split over several rows.
-      Mouse and human share one set of boxes, matched by identical label; a label missing from one table has no box there.
-      Coloured boxes are transposons. Striped boxes have a "?" in their class. Grey boxes are other repeats. The dashed box is DNA with no repeat row, including assembly gaps. Pale strips are many names side by side, each too thin to draw at this zoom; tap one to zoom in.
+      <p>In Bases mode on the whole genome, the top row splits the genome into chromosomes by length. When you pick one chromosome, the rows below show only that chromosome and compare its share against the whole genome. Boxes show shares of DNA, never positions along a chromosome.</p>
+      <p>Bases mode sizes each box by DNA bases covered. Rows mode sizes each box by rows in the RepeatMasker table. One inserted copy can span several rows when mutations or later insertions split it apart.</p>
+      <p>Mouse (mm10) and human (hg38) share the same box positions when both tables use the exact same label. If a label is absent in one species, its box disappears there. Coloured boxes show transposable elements, and striped boxes mark classes that end in "?". Grey boxes show other repeats, such as simple repeats. The dashed box shows DNA with no repeat row, including assembly gaps. Pale strips hold many narrow names side by side; tap one to zoom in.</p>
     </figcaption>
     <figcaption id="sankeycap" hidden>
-      Sankey view: each row is one level of name, each bar is one name, and each ribbon joins a name to the bigger name it sits inside. Bar and ribbon width = bases covered, or rows if you pick Rows. Tap a bar to look inside it; tap a bar in a higher row to zoom back out. Bars too thin to draw are gathered into one "smaller" bar per parent; tap it to zoom in. The selected bar is drawn at least 5 px wide so you can find it, even when its true share is smaller.
-      The genome is one bar here, so pick a chromosome with the Chromosome menu. Colours are the same as in the Tree view.
+      <p>Each bar represents one repeat name, and each ribbon links a parent group to the smaller names inside it. Bar and ribbon width show DNA bases covered, or table rows in Rows mode. Tap a bar to zoom inside it, or tap a higher bar to zoom out.</p>
+      <p>Bars too narrow to draw sit inside one "+n smaller" bar per parent; tap it to zoom in. The selected bar stays at least 5 pixels wide so you can still spot it when its true share is tiny. Pick a single chromosome from the Chromosome menu.</p>
     </figcaption>
   </figure>
 </section>
 
 <section id="traps">
-  <h2>Labels that mislead</h2>
-  <p>Each button jumps the figure above to the spot and explains it there.</p>
-  <div class="flags" id="flags" role="group" aria-label="Labels that mislead">
+  <h2>Four misleading labels</h2>
+  <p>RepeatMasker labels do not always match how biologists group repeats. Tap any button below to jump to that label in the figure and see why it causes mistakes.</p>
+  <div class="flags" id="flags" role="group" aria-label="Four misleading labels">
     <button type="button" data-flag="b1" aria-pressed="false">B1 is filed under Alu</button>
     <button type="button" data-flag="q" aria-pressed="false">Names with a "?"</button>
     <button type="button" data-flag="iap" aria-pressed="false">One element, several names</button>
@@ -95,9 +134,9 @@
 </section>
 
 <section id="count">
-  <h2>Which one to count</h2>
-  <p>Count and test subfamilies. A family is the sum of its subfamilies, and a class is the sum of its families, so every read sits in all three at once. Use family and class to group results, never as extra rows in the same sum or test.</p>
-  <p>In the table below the read numbers are made up, and the example pretends L1 is the only LINE family.</p>
+  <h2>Which name level to count</h2>
+  <p>Count and test RNA-seq reads at the <b>subfamily</b> level. A family total equals the sum of its subfamilies, and a class total equals the sum of its families. Every sequencing read therefore sits inside all three levels at once. Use family and class to group results after testing, never as extra rows in the same count table.</p>
+  <p>The table below uses made-up read counts and pretends L1 is the only LINE family. Untick Class and Family to remove the double-counting.</p>
   <table class="toy" id="toy">
     <thead><tr><th>Tick rows to add up</th><th class="r">Reads</th></tr></thead>
     <tbody>
@@ -108,11 +147,17 @@
       <tr><td class="ind2"><label><input type="checkbox" data-n="100" data-sub="1" checked> Subfamily L1_Mus3</label></td><td class="r">100</td></tr>
     </tbody>
   </table>
-  <p class="toysum" id="toysum" aria-live="polite"></p>
+  <div class="controls">
+    <p class="toysum" id="toysum" aria-live="polite"></p>
+    <button type="button" class="reset" id="toyreset">↺ Reset table</button>
+  </div>
 </section>
 
 <footer>
-  <div class="sources" id="sources"></div>
+  <details class="refs" id="refs">
+    <summary><span class="show">Show data sources and references</span><span class="hide">Hide data sources and references</span></summary>
+    <div class="sources" id="sources"></div>
+  </details>
   <div>Made by Samuel Ahuno. Colours: Okabe-Ito palette, colour-blind safe.</div>
 </footer>
 

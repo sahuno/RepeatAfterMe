@@ -42,7 +42,8 @@ table.raw.rows .sw { margin-right: 6px; }
 .scatterbox { position: relative; }
 .tip { position: absolute; pointer-events: none; background: var(--ink); color: var(--bg); font: 0.8rem/1.4 var(--mono); padding: 6px 9px; border-radius: 4px; max-width: 260px; z-index: 5; }
 
-ul.takeaways { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 8px; max-width: 70ch; }
+ul.takeaways { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 8px; }
 ul.takeaways li { color: var(--ink); }
 ul.takeaways .q { color: var(--ink-2); font-style: italic; }
+ul.caveats { margin: -8px 0 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 4px; font-size: 0.9rem; color: var(--muted); }
 section[id] { scroll-margin-top: 64px; } /* clear the sticky species bar when jumping from the menu */
