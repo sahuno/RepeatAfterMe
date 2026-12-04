@@ -116,14 +116,14 @@
   // ---- where the reads go (SVG diagram, fixed coordinates) ----
   var LISTS = {
     mouse: [
-      'Reads from inside the copy also fit other copies of the same family, so the aligner places them on those copies, or drops them if they fit too many places (<a href="multimap.html">Reads that fit many copies</a>).',
-      'Reads that run from the copy into the DNA beside it fit the reference only in part; the aligner trims the part that does not fit, or drops the read.',
-      'No row of the repeat table names this copy, so no count can report it. Its RNA is credited to other copies or lost.'
+      'Reads from inside the extra copy match other copies of the same family. The aligner places them on those reference copies, or drops them if they fit too many places (<a href="multimap.html">Reads that fit many copies</a>).',
+      'Reads spanning the junction into neighbouring DNA fit the reference only partway. The aligner trims the unmatched piece or drops the read.',
+      'No row of the repeat table lists this copy, so no locus count can report it. Its RNA goes to other copies or disappears.'
     ],
     ref: [
-      'The copy is not in your mouse\'s DNA, so it makes no RNA and its row gets no reads of its own.',
-      'Reads made by other copies that fit it as well can still be shared onto it by a counting tool that splits such reads.',
-      'Beside C57BL/6J samples, the row looks switched off. The copy is missing, not silenced.'
+      'Your mouse lacks this copy in its DNA, so the locus makes no RNA and receives zero reads of its own.',
+      'Multi-mapping reads from other active copies of the same family can still spill onto this row when a counting tool splits shared reads.',
+      'Compared with C57BL/6J samples, this row looks switched off. The copy is missing, not silenced.'
     ]
   };
   function seg(svg, x1, x2, y) { el('line', { x1: x1, x2: x2, y1: y, y2: y, class: 'dna' }, svg); }
@@ -179,6 +179,10 @@
 
   document.querySelectorAll('[data-fam]').forEach(function (b) { b.addEventListener('click', function () { S.fam = b.dataset.fam; drawAll(); }); });
   document.querySelectorAll('[data-case]').forEach(function (b) { b.addEventListener('click', function () { S.kase = b.dataset.case; drawAll(); }); });
+  var rs1 = $('reset-strains');
+  if (rs1) rs1.addEventListener('click', function () { S.strain = 'BALB'; S.fam = 'all'; drawAll(); });
+  var rs2 = $('reset-reads');
+  if (rs2) rs2.addEventListener('click', function () { S.kase = 'mouse'; drawAll(); });
   var rt; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { drawChrom(); drawReads(); }, 120); });
 
   window.Strains = {

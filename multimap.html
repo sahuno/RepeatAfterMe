@@ -4,16 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Reads that fit many copies · Repeat After Me</title>
-<meta name="description" content="Why an aligner throws away reads from the youngest repeats: young copies are nearly identical, so a short read fits many places. A model and real numbers for mouse and human.">
+<meta name="description" content="Why an aligner drops reads from young repeat subfamilies: young copies share nearly identical DNA, so a short read fits many places equally well. Includes an interactive model and real STAR results for mouse and human.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="assets/site.css?v=87ce601e">
 <link rel="stylesheet" href="assets/names.css?v=cc5955a0">
-<link rel="stylesheet" href="assets/multimap.css?v=a5e22a4e">
+<link rel="stylesheet" href="assets/multimap.css?v=111c0817">
 <script src="data/multimap.js?v=ebe6c884" defer></script>
-<script src="assets/multimap.js?v=1891c90f" defer></script>
+<script src="assets/multimap.js?v=3b6eea0e" defer></script>
 <script src="assets/lessonnav.js?v=c02d1bc3" defer></script>
+<style>
+@page { margin: 18mm 16mm 20mm; @bottom-center { content: counter(page) " of " counter(pages); font: 10pt system-ui, sans-serif; color: #555; } }
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -30,14 +33,54 @@
 </nav>
 
 <header class="lesson">
-  <div class="eyebrow">Lesson · Counting</div>
+  <div class="eyebrow">Lesson 06 · Counting</div>
   <h1>Reads that fit many copies</h1>
-  <p class="lede">Young copies of a repeat are nearly identical. A short read from one copy fits the others equally well, so the aligner cannot tell where it came from, and may throw it away.</p>
+  <p class="lede">Young copies of a transposable element share nearly identical DNA because few mutations have had time to build up between them. A short RNA-seq read from one young copy therefore fits hundreds of other copies equally well. Standard aligners cannot tell which copy made that read, and by default they throw away reads that match too many places.</p>
+  <details class="defbox">
+    <summary>Terms defined in this lesson (8)</summary>
+    <dl>
+      <dt>STAR aligner</dt>
+      <dd>Spliced Transcripts Alignment to a Reference (STAR), a standard program that places each RNA-seq read onto a reference genome.</dd>
+      <dt>Multi-mapping read</dt>
+      <dd>A sequencing read that matches two or more locations in the genome equally well.</dd>
+      <dt>Mapping quality (MAPQ)</dt>
+      <dd>A score showing how sure the aligner is that a read belongs in one unique spot. STAR assigns 255 to unique placements and 3, 1, or 0 to multi-mapping reads.</dd>
+      <dt>Primary alignment</dt>
+      <dd>When a read matches several places equally well, STAR flags one placement at random as primary and flags the rest as secondary.</dd>
+      <dt>Anchor</dt>
+      <dd>A short exact sequence match between a read and the genome that STAR uses to start aligning that read.</dd>
+      <dt>Divergence</dt>
+      <dd>How much a repeat copy differs from its subfamily's ancestral consensus sequence, in percent. Lower divergence means a younger copy.</dd>
+      <dt>Adapter dimer</dt>
+      <dd>A lab artefact where sequencing adapters join without capturing real RNA, yielding unmapped reads.</dd>
+      <dt>Fractional counting</dt>
+      <dd>Splitting one multi-mapping read evenly across all matching loci, giving each of <i>n</i> places 1/<i>n</i> of a read.</dd>
+    </dl>
+  </details>
 </header>
+
+<aside class="lnav" id="toc" aria-label="Lesson menu">
+  <button type="button" id="tochide" class="toc-btn" aria-controls="toc" aria-label="Hide contents" title="Hide contents"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2.5" y="4" width="15" height="12" rx="3"/><path d="M7 7.5v5" stroke-linecap="round"/></svg></button>
+  <details>
+    <summary>Contents</summary>
+    <div class="lnav-body">
+      <p class="lnav-h">On this page</p>
+      <ol class="lnav-secs">
+        <li><a href="#model">Young versus old copies</a></li>
+        <li><a href="#rules">What STAR does with each read</a></li>
+        <li><a href="#real">Which subfamilies lose their reads</a></li>
+        <li><a href="#one">Where one subfamily's reads go</a></li>
+        <li><a href="#fix">What to do in your pipeline</a></li>
+      </ol>
+      <p class="lnav-h">Lessons</p>
+      <ol class="lnav-lessons"></ol>
+    </div>
+  </details>
+</aside>
 
 <section id="model">
   <h2>Young versus old copies</h2>
-  <p>Made-up copies of one repeat; the first 24 are drawn. Each tick is a letter where a copy differs from the original sequence. The blue band is one read taken from copy 1. Copies that match the read letter for letter light up: those are the places the read fits.</p>
+  <p>This model draws the first 24 made-up copies of one repeat subfamily. Each vertical tick marks a single DNA base where that copy differs from its ancestral sequence. The blue band shows one read taken from copy 1. Every copy matching that read letter for letter lights up.</p>
   <div class="mm-controls">
     <label class="mm-range"><span class="lab">Read length</span><input type="range" id="len" min="36" max="150" step="1" value="100"><output id="lenout">100 bases</output></label>
     <label class="mm-range"><span class="lab">Copy age</span><input type="range" id="div" min="0" max="15" step="0.1" value="1.4"><output id="divout">1.4% different</output></label>
@@ -49,24 +92,30 @@
     <button type="button" data-n="200">200</button>
     <button type="button" data-n="2000">2,000</button>
   </div>
-  <div class="seg presets" role="group" aria-label="Copy age examples">
-    <span class="lab">Try</span>
-    <button type="button" data-div="0">Brand-new copies, 0%</button>
-    <button type="button" data-div="1.4">Like L1Md_A, 1.4%</button>
-    <button type="button" data-div="9.8">Like L1_Mus3, 9.8%</button>
-    <button type="button" id="shuffle">New random changes</button>
+  <div class="controls">
+    <div class="seg presets" role="group" aria-label="Copy age examples">
+      <span class="lab">Try</span>
+      <button type="button" data-div="0">Brand-new copies, 0%</button>
+      <button type="button" data-div="1.4">Like L1Md_A, 1.4%</button>
+      <button type="button" data-div="9.8">Like L1_Mus3, 9.8%</button>
+      <button type="button" id="shuffle">New random changes</button>
+    </div>
+    <button type="button" class="reset" id="reset-model" title="Reset sliders and copy count to start">↺ Reset model</button>
   </div>
   <figure class="ice">
     <div class="icebox"><svg id="copies" class="ice" role="img" aria-label="Twenty-four copies of one repeat drawn as rows. A band marks where the read sits; copies that match the read exactly are coloured."></svg></div>
     <div class="verdict" id="verdict" aria-live="polite"></div>
     <div class="sweep" id="sweep"></div>
-    <figcaption>Made-up sequences, not real copies. Each copy gets its own random changes at the rate set by Copy age, which is how RepeatMasker measures age: percent of letters different from the subfamily's original sequence. Real young subfamilies have hundreds to thousands of copies, so even a read that fits one copy in a hundred can fit dozens of places. The model also understates the problem. Here every change is new, but real copies were made from other copies and share many changes, so real reads fit more places than this.</figcaption>
+    <figcaption>
+      <p>These are made-up sequences, not real genome copies. Each copy gets random base changes at the rate set by Copy age (matching how RepeatMasker measures percent divergence from the ancestral consensus). Real young subfamilies hold hundreds to thousands of copies, so even a read fitting one copy in a hundred can fit dozens of places.</p>
+      <p>This model still understates real multi-mapping. Here every base change occurs independently, whereas real copies descend from other copies and share mutations, so real reads match even more copies.</p>
+    </figcaption>
   </figure>
 </section>
 
 <section id="rules">
   <h2>What STAR does with each read</h2>
-  <p>STAR is the default aligner in nf-core/rnaseq and in the ENCODE RNA-seq pipeline. With its default settings it sorts every read by how many places it fits equally well.</p>
+  <p>Spliced Transcripts Alignment to a Reference (STAR) is the default aligner in the nf-core/rnaseq and Encyclopedia of DNA Elements (ENCODE) RNA-seq pipelines. With default settings, STAR sorts every read by how many genome locations it matches equally well.</p>
   <table class="cmp rulestable">
     <thead><tr><th>Places the read fits</th><th>What STAR writes</th><th>MAPQ</th><th>Kept by a unique-only count?</th></tr></thead>
     <tbody>
@@ -78,40 +127,43 @@
       <tr><td>Every starting match in more than 50 places</td><td>Nothing. STAR never tries to align it; Log.final.out counts it as "unmapped: other"</td><td>none</td><td>No, and neither does a multi-mapper count</td></tr>
     </tbody>
   </table>
-  <p>STAR begins each alignment from short exact matches between the read and the genome, called anchors, and by default it ignores an anchor found in more than 50 places. That limit is the table's last row. In a young subfamily every anchor is found in hundreds or thousands of places, so the read is never aligned and looks like an ordinary failed read.</p>
-  <p class="muted" style="font-size:0.9rem">The model above shows only the 10-place limit. MAPQ is the aligner's confidence that a read is in the right place. "Fits equally well" means within 1 point of the best score; one different letter costs 2 points, so a copy that differs by one letter does not count as a place.</p>
+  <p>STAR starts each alignment from short exact matches called anchors, and by default it skips any anchor found in more than 50 places. That anchor cap causes the last row of the table. In a young subfamily, every anchor sits in hundreds or thousands of copies, so STAR never aligns the read and files it beside failed reads.</p>
+  <p class="muted" style="font-size:0.9rem">The model above shows only the 10-place cap. Mapping quality (MAPQ) records the aligner's confidence that one placement is unique. "Fits equally well" means within 1 score point of the best alignment. One mismatched base costs 2 points, so a copy differing by one base usually drops out.</p>
 </section>
 
 <section id="real">
   <h2>Which subfamilies lose their reads</h2>
-  <p>These numbers come from the real mouse and human genomes. From every subfamily, 2,000 reads were cut from the genome at random spots and aligned back with STAR. Each dot is one subfamily: how different its copies are from their original sequence, against the share of its reads that land in one place, the only reads a unique-only count keeps.</p>
+  <p>The chart below comes from real mouse (mm10) and human (hg38) genomes. We cut 2,000 error-free reads at random spots from every subfamily and aligned them back with STAR. Each dot shows one subfamily, plotting its copy divergence horizontally against the share of reads STAR places in a single unique spot vertically.</p>
   <div id="realbox"></div>
 </section>
 
 <section id="one">
   <h2>Where one subfamily's reads go</h2>
-  <p>Tap a dot above, or find a subfamily by name. For each read length, one set of 2,000 reads is aligned twice: with STAR's default settings, and with both limits raised to 100.</p>
+  <p>Tap any dot above, or search for a subfamily by name. For each read length, we align one set of 2,000 reads twice: first with STAR default settings, then with both multi-mapping caps raised to 100.</p>
   <div id="onebox"></div>
 </section>
 
 <section id="fix">
-  <h2>What to do</h2>
+  <h2>What to do in your pipeline</h2>
   <ol class="fixlist">
-    <li>Do not test young subfamilies on unique reads alone. Keeping only MAPQ 255 does this, and so does featureCounts with its default settings, which do not count multi-mapping reads at all.</li>
-    <li>Let the aligner keep more places. The TEtranscripts authors report that keeping up to 100 alignments per read is a good compromise between file size and recovering multi-mappers; with STAR they set <span class="mono">--outFilterMultimapNmax</span> and <span class="mono">--winAnchorMultimapNmax</span> both to 100. In the runs above, raising both limits rescues the reads that fit too many places, but most never-aligned reads of the youngest subfamilies stay never aligned, because their anchors sit in more than 100 places.</li>
-    <li>Read the "unmapped: other" line in Log.final.out. It counts reads STAR never tried because of the anchor limit, along with bad reads such as adapter dimers or contamination, so a large value can come from young repeats as well as from poor sequencing. To tell the two apart, align again with a higher <span class="mono">--winAnchorMultimapNmax</span> and see whether the line shrinks.</li>
-    <li>Then count the multi-mappers on purpose. Either add them up per subfamily, where it does not matter which copy a read came from (TEtranscripts does this), or share each read out between its places (featureCounts <span class="mono">-M --fraction</span> gives each place 1/n of a read; other tools estimate the split from the unique reads, compared in <a href="tools.html">How counting tools differ</a>).</li>
-    <li>Name a single copy only when its reads fit that copy alone. A read that fits 500 copies tells you the subfamily is expressed and nothing about which copy.</li>
+    <li>Do not test young repeat subfamilies using unique reads alone. Filtering for MAPQ 255 keeps only unique reads, and default <code>featureCounts</code> drops multi-mapping reads as well.</li>
+    <li>Raise STAR's multi-mapping caps before counting. The TEtranscripts authors recommend keeping up to 100 alignments per read by setting both <code>--outFilterMultimapNmax</code> and <code>--winAnchorMultimapNmax</code> to 100. That rescues reads flagged as "too many loci". Many reads from the youngest subfamilies stay unaligned, however, because their anchors appear in more than 100 places.</li>
+    <li>Check the "unmapped: other" line in <code>Log.final.out</code>. STAR puts reads blocked by the anchor limit in that line alongside genuine sequencing artefacts such as adapter dimers or contamination. A high "unmapped: other" percentage can therefore reflect active young repeats rather than bad libraries. Re-align with a higher <code>--winAnchorMultimapNmax</code> value to see whether that line shrinks.</li>
+    <li>Count multi-mapping reads deliberately. Tools like TEtranscripts sum multi-mappers at the subfamily level, where exact copy identity does not matter. Other tools split each read across its matching loci. For example, <code>featureCounts -M --fraction</code> gives each of <i>n</i> places 1/<i>n</i> of a read, while expectation-maximization tools weight the split using unique reads (<a href="tools.html">How counting tools differ</a>).</li>
+    <li>Claim activity at one single copy only when unique reads support that copy alone. A read matching 500 identical copies shows that the subfamily makes RNA, not which copy made it.</li>
   </ol>
 </section>
 
 <footer>
-  <div class="sources" id="sources">
-    <div>STAR rules from the STAR source code, release 2.7.11b: <a class="mono" href="https://github.com/alexdobin/STAR/blob/2.7.11b/source/parametersDefault">parametersDefault</a> (outFilterMultimapNmax 10, outFilterMultimapScoreRange 1, outSAMmapqUnique 255) and <a class="mono" href="https://github.com/alexdobin/STAR/blob/2.7.11b/source/ReadAlign_alignBAM.cpp">ReadAlign_alignBAM.cpp</a> (MAPQ 3, 1, 0 for 2, 3–4, 5 or more places).</div>
-    <div>TEtranscripts: Jin Y, Tam OH, Paniagua E, Hammell M (2015) Bioinformatics 31:3593–9; settings from the <a href="https://github.com/mhammell-laboratory/TEtranscripts">TEtranscripts README</a>. featureCounts multi-mapping options: <a href="https://github.com/ShiLab-Bioinformatics/subread/tree/master/doc">Subread users guide</a>.</div>
-    <div>Real data: for every subfamily covering at least 1,000 bases (Simple_repeat and Low_complexity left out), 2,000 perfect single-end reads were cut from the primary chromosomes, each centred on a random base of the subfamily's rows (so near the edge of a short row a read runs into neighbouring DNA), and aligned with STAR 2.7.11b to indexes built from the GENCODE primary assemblies (no alternate haplotypes; chromosome lengths identical to the UCSC assemblies). Totals agree with STAR's Log.final.out in every run, and reads placed in one place landed where they were cut (all but 1 of 2,066,035 in mouse at 50 bases). Anchor limit: winAnchorMultimapNmax 50, "max number of loci anchors are allowed to map to", in the same parametersDefault file.</div>
-    <div>Divergence: RepeatMasker milliDiv from the UCSC tables named on <a href="names.html">Class, family, subfamily</a>. Scripts: <a href="prep/rmsk_divergence.py">rmsk_divergence.py</a>, <a href="prep/sim_reads.py">sim_reads.py</a>, <a href="prep/tally_star.py">tally_star.py</a>, <a href="prep/build_multimap_json.py">build_multimap_json.py</a>.</div>
-  </div>
+  <details class="refs" id="refs">
+    <summary><span class="show">Show data sources and references</span><span class="hide">Hide data sources and references</span></summary>
+    <div class="sources" id="sources">
+      <div>STAR rules from the STAR source code, release 2.7.11b: <a class="mono" href="https://github.com/alexdobin/STAR/blob/2.7.11b/source/parametersDefault">parametersDefault</a> (outFilterMultimapNmax 10, outFilterMultimapScoreRange 1, outSAMmapqUnique 255) and <a class="mono" href="https://github.com/alexdobin/STAR/blob/2.7.11b/source/ReadAlign_alignBAM.cpp">ReadAlign_alignBAM.cpp</a> (MAPQ 3, 1, 0 for 2, 3–4, 5 or more places).</div>
+      <div>TEtranscripts: Jin Y, Tam OH, Paniagua E, Hammell M (2015) Bioinformatics 31:3593–9; settings from the <a href="https://github.com/mhammell-laboratory/TEtranscripts">TEtranscripts README</a>. featureCounts multi-mapping options: <a href="https://github.com/ShiLab-Bioinformatics/subread/tree/master/doc">Subread users guide</a>.</div>
+      <div>Real data: for every subfamily covering at least 1,000 bases (Simple_repeat and Low_complexity left out), 2,000 perfect single-end reads were cut from the primary chromosomes, each centred on a random base of the subfamily's rows (so near the edge of a short row a read runs into neighbouring DNA), and aligned with STAR 2.7.11b to indexes built from the GENCODE primary assemblies (no alternate haplotypes; chromosome lengths identical to the UCSC assemblies). Totals agree with STAR's Log.final.out in every run, and reads placed in one place landed where they were cut (all but 1 of 2,066,035 in mouse at 50 bases). Anchor limit: winAnchorMultimapNmax 50, "max number of loci anchors are allowed to map to", in the same parametersDefault file.</div>
+      <div>Divergence: RepeatMasker milliDiv from the UCSC tables named on <a href="names.html">Class, family, subfamily</a>. Scripts: <a href="prep/rmsk_divergence.py">rmsk_divergence.py</a>, <a href="prep/sim_reads.py">sim_reads.py</a>, <a href="prep/tally_star.py">tally_star.py</a>, <a href="prep/build_multimap_json.py">build_multimap_json.py</a>.</div>
+    </div>
+  </details>
   <div>Made by Samuel Ahuno. Colours: Okabe-Ito palette, colour-blind safe.</div>
 </footer>
 

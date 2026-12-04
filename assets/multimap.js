@@ -141,6 +141,8 @@
     bt.addEventListener('click', function () { set({ n: Number(bt.getAttribute('data-n')) }); });
   });
   document.getElementById('shuffle').addEventListener('click', function () { set({ seed: S.seed + 1 }); });
+  var rstModel = document.getElementById('reset-model');
+  if (rstModel) rstModel.addEventListener('click', function () { set({ len: 100, div: 1.4, pos: 260, n: 2000, seed: 7 }); });
 
   sync(); draw();
   if (window.ResizeObserver) new ResizeObserver(function () { draw(); }).observe(svg.parentNode);
@@ -170,10 +172,11 @@
       '<div class="seg" role="group" aria-label="Species"><span class="lab">Species</span><button type="button" data-rsp="mouse">Mouse</button><button type="button" data-rsp="human">Human</button></div>' +
       '<div class="seg" role="group" aria-label="Read length"><span class="lab">Read length</span><button type="button" data-rl="50">50 bases</button><button type="button" data-rl="100">100 bases</button></div>' +
       '<label class="seg findsub"><span class="lab">Find</span><input id="subfind" list="sublist" placeholder="subfamily name" autocomplete="off" spellcheck="false"><datalist id="sublist"></datalist></label>' +
+      '<button type="button" class="reset" id="reset-real" title="Return to mouse, 100 bases, L1Md_A">↺ Reset view</button>' +
       '</div>' +
       '<figure class="ice"><div class="icebox"><svg id="scatter" class="ice" role="img" aria-label="Scatter plot: each subfamily as a dot, divergence across, share of reads placed in one place up."></svg></div>' +
       '<p class="note" id="scatternote"></p>' +
-      '<figcaption>Dot area: bases the subfamily covers. Colours: class, as on every page; grey dots are other repeats. Divergence is the median for the subfamily, read from the RepeatMasker table; dots past 30% sit on the right edge. Reads are perfect copies of the reference and single-end, STAR 2.7.11b default settings. Real data has sequencing errors, strain differences and splicing, so real losses differ.</figcaption></figure>';
+      '<figcaption><p>Dot area shows total DNA bases covered by that subfamily, and dot colour marks repeat class (grey dots show non-transposon repeats). Divergence is the subfamily median from RepeatMasker; dots above 30% sit at the right edge.</p><p>Simulated reads are error-free single-end copies of the reference aligned with STAR 2.7.11b defaults. Real libraries also carry sequencing errors, strain differences, and splicing, so actual read loss differs.</p></figcaption></figure>';
     var sc = document.getElementById('scatter'), finder = document.getElementById('subfind'), dl = document.getElementById('sublist'), dlFor = '';
     var pts = [];
     function drawScatter() {
@@ -230,6 +233,8 @@
     finder.addEventListener('change', function () { var s = find(RS.sp, finder.value.trim()); if (s) setReal({ sub: s[2] }); });
     Array.prototype.forEach.call(realbox.querySelectorAll('[data-rsp]'), function (b) { b.addEventListener('click', function () { setReal({ sp: b.getAttribute('data-rsp') }); }); });
     Array.prototype.forEach.call(realbox.querySelectorAll('[data-rl]'), function (b) { b.addEventListener('click', function () { setReal({ rl: b.getAttribute('data-rl') }); }); });
+    var rstReal = document.getElementById('reset-real');
+    if (rstReal) rstReal.addEventListener('click', function () { setReal({ sp: 'mouse', rl: '100', sub: START_SUB.mouse }); });
 
     var SEGS = [
       ['unique', '1 place: kept by a unique-only count', function (r) { return r[I.unique]; }],

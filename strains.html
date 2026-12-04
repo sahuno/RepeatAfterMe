@@ -4,17 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Repeats across mouse strains · Repeat After Me</title>
-<meta name="description" content="The mouse repeat table lists the copies in C57BL/6J DNA. Other strains lack thousands of them and carry thousands more; how many, for 17 strains, and what that does to your reads.">
+<meta name="description" content="The mouse repeat table lists the copies in C57BL/6J DNA. Other mouse strains lack thousands of those copies and carry thousands more: see how many across 17 strains, and what that does to RNA-seq reads.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="assets/site.css?v=87ce601e">
 <link rel="stylesheet" href="assets/names.css?v=cc5955a0">
-<link rel="stylesheet" href="assets/multimap.css?v=a5e22a4e">
-<link rel="stylesheet" href="assets/strains.css?v=55b47b99">
+<link rel="stylesheet" href="assets/multimap.css?v=111c0817">
+<link rel="stylesheet" href="assets/strains.css?v=ee7d757a">
 <script src="data/strains.js?v=f7959b72" defer></script>
-<script src="assets/strains.js?v=7104789d" defer></script>
+<script src="assets/strains.js?v=808aa1bb" defer></script>
 <script src="assets/lessonnav.js?v=c02d1bc3" defer></script>
+<style>
+@page { margin: 18mm 16mm 20mm; @bottom-center { content: counter(page) " of " counter(pages); font: 10pt system-ui, sans-serif; color: #555; } }
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -31,80 +34,131 @@
 </nav>
 
 <header class="lesson">
-  <div class="eyebrow">Lesson · Naming</div>
+  <div class="eyebrow">Lesson 05 · Naming</div>
   <h1>Repeats across mouse strains</h1>
-  <p class="lede">Does your mouse carry the same repeat copies as the reference genome? The mouse reference, mm10 (GRCm38), was sequenced from C57BL/6J mice, so its RepeatMasker table lists the copies in C57BL/6J DNA. If your RNA came from another strain, that strain lacks thousands of the listed copies and carries thousands the table never lists. C57BL/6NJ, the other C57BL/6 strain in one large catalogue, differs at 115 places.</p>
+  <p class="lede">Active transposable elements keep inserting new DNA copies in mice, so different mouse strains carry different repeat copies. The standard mouse reference genome, mm10 (GRCm38), comes from C57BL/6J mice, so its RepeatMasker table lists only C57BL/6J copies. Any other strain lacks thousands of those reference copies and carries thousands the table never lists. Even C57BL/6NJ, a closely related C57BL/6 substrain, differs at 115 places.</p>
+  <details class="defbox">
+    <summary>Terms defined in this lesson (8)</summary>
+    <dl>
+      <dt>Reference genome (mm10 / GRCm38)</dt>
+      <dd>The standard mouse DNA sequence used for alignment, assembled from C57BL/6J mice.</dd>
+      <dt>Insertion polymorphism</dt>
+      <dd>A transposable element copy present at a given genome site in some mice of a species and absent in others.</dd>
+      <dt>Substrain</dt>
+      <dd>A branch of an inbred mouse strain (such as C57BL/6J and C57BL/6NJ) bred separately long enough to accumulate genetic differences.</dd>
+      <dt>Classical and wild-derived strains</dt>
+      <dd>Classical laboratory strains (such as BALB/cJ and C3H/HeJ) share mixed domesticated ancestry. Wild-derived strains (such as SPRET/EiJ and CAST/EiJ) descend directly from wild mice and diverge far more from C57BL/6J.</dd>
+      <dt>Polymerase chain reaction (PCR)</dt>
+      <dd>A lab assay that copies one target DNA stretch so researchers can test whether a specific insertion is present.</dd>
+      <dt>Trimming (soft-clipping)</dt>
+      <dd>When an aligner ignores the overhanging bases of a read that do not match the reference DNA.</dd>
+      <dt>Coordinate liftover (UCSC liftOver)</dt>
+      <dd>A University of California, Santa Cruz (UCSC) tool that converts positions between genome builds, such as from mm9 to mm10.</dd>
+      <dt>Long-read sequencing</dt>
+      <dd>Sequencing that reads thousands of DNA bases in one unbroken piece, spanning across a repeat copy into unique flanking DNA.</dd>
+    </dl>
+  </details>
 </header>
 
+<aside class="lnav" id="toc" aria-label="Lesson menu">
+  <button type="button" id="tochide" class="toc-btn" aria-controls="toc" aria-label="Hide contents" title="Hide contents"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2.5" y="4" width="15" height="12" rx="3"/><path d="M7 7.5v5" stroke-linecap="round"/></svg></button>
+  <details>
+    <summary>Contents</summary>
+    <div class="lnav-body">
+      <p class="lnav-h">On this page</p>
+      <ol class="lnav-secs">
+        <li><a href="#ref">One strain in the mouse reference table</a></li>
+        <li><a href="#strains">Seventeen mouse strains against C57BL/6J</a></li>
+        <li><a href="#reads">What happens to RNA-seq reads</a></li>
+        <li><a href="#do">What to do in your analysis</a></li>
+      </ol>
+      <p class="lnav-h">Lessons</p>
+      <ol class="lnav-lessons"></ol>
+    </div>
+  </details>
+</aside>
+
 <section id="ref">
-  <h2>One strain in the table</h2>
-  <p>The lessons on this site count rows of the mm10 repeat table, and every row is a copy found in C57BL/6J. Lilue et al. (2018) list GRCm38 as a C57BL/6J reference genome, and Nellåker et al. (2012) note that what we know about repeats in laboratory mice "is limited primarily to those present in the C57BL/6J reference genome".</p>
-  <p>Young repeat families still insert new copies, so strains carry different ones. A copy that is present at a place in some mice of a species and absent in others is an insertion polymorphism: "a TE insertion can be present or absent at a given locus or allele in a subset of individuals from the same species" (Lanciano and Cristofari, p. 721; TE, transposable element, is the usual name for the repeats that move). In the mouse, L1 and ERVs such as IAP and ETn make "even more TE insertional polymorphisms than in humans" (p. 723).</p>
-  <p>One copy can matter on its own. An allele of the agouti gene "contains an intra-cisternal A particle (IAP) retrotransposon upstream of the promoter that causes ectopic expression of the agouti protein leading to variation in fur color, obesity, diabetes and tumor susceptibility" (Nellåker et al.).</p>
+  <h2>One strain in the mouse reference table</h2>
+  <p>The mouse repeat table on this site lists rows from mm10, where every row represents a copy in C57BL/6J DNA. Lilue et al. (2018) list GRCm38 as a C57BL/6J reference genome. Nellåker et al. (2012) note that knowledge of repeats in laboratory mice "is limited primarily to those present in the C57BL/6J reference genome".</p>
+  <p>Young transposable element (TE) families still insert new copies, so mouse strains carry different sets of insertions. Biologists call a variable copy an insertion polymorphism: "a TE insertion can be present or absent at a given locus or allele in a subset of individuals from the same species" (Lanciano and Cristofari 2020, p. 721). In mice, long interspersed nuclear element 1 (L1) and endogenous retroviruses (ERVs) such as intracisternal A-particle (IAP) and early transposon (ETn) create "even more TE insertional polymorphisms than in humans" (p. 723).</p>
+  <p>A single polymorphic copy can change an animal's traits. Nellåker et al. (2012) describe an allele of the mouse agouti gene that "contains an intra-cisternal A particle (IAP) retrotransposon upstream of the promoter that causes ectopic expression of the agouti protein leading to variation in fur color, obesity, diabetes and tumor susceptibility".</p>
 </section>
 
 <section id="strains">
-  <h2>Seventeen strains against the reference</h2>
-  <p>Nellåker et al. sequenced the DNA of 17 mouse strains and compared each with the C57BL/6J reference. Their catalogue lists the places where a strain lacks a reference copy, and the copies a strain carries that the reference lacks. Bars to the left count reference copies the strain lacks; bars to the right count copies it carries that are not in the reference. Tap a strain.</p>
-  <div class="seg" role="group" aria-label="Repeat family">
-    <span class="lab">Family</span>
-    <button type="button" data-fam="all">All</button>
-    <button type="button" data-fam="IAP">IAP</button>
-    <button type="button" data-fam="L1">L1</button>
-    <button type="button" data-fam="ETn">ETn</button>
-    <button type="button" data-fam="SINE">SINE</button>
-    <button type="button" data-fam="oLTR">Other LTR</button>
+  <h2>Seventeen mouse strains against C57BL/6J</h2>
+  <p>Nellåker et al. (2012) sequenced the genomes of 17 mouse strains and compared each one with the C57BL/6J reference. Their catalogue records both reference copies missing from a strain and extra copies present only in that strain. Bars pointing left count missing reference copies, and bars pointing right count extra copies absent from the reference. Tap any strain below.</p>
+  <div class="controls">
+    <div class="seg" role="group" aria-label="Repeat family">
+      <span class="lab">Family</span>
+      <button type="button" data-fam="all">All</button>
+      <button type="button" data-fam="IAP">IAP</button>
+      <button type="button" data-fam="L1">L1</button>
+      <button type="button" data-fam="ETn">ETn</button>
+      <button type="button" data-fam="SINE">SINE</button>
+      <button type="button" data-fam="oLTR">Other LTR</button>
+    </div>
+    <button type="button" class="reset" id="reset-strains" title="Return to BALB/cJ and all families">↺ Reset view</button>
   </div>
   <figure class="ice">
     <div class="sbars" id="sbars" role="group" aria-label="For each of 17 strains, the number of reference copies it lacks and the number of copies it carries that are not in the reference. Tap a strain to pick it."></div>
     <p class="sread" id="sread" aria-live="polite"></p>
     <div class="legend slegend"><span><i class="both"></i>in both</span><span><i class="lack"></i>only in the reference</span><span><i class="extra"></i>only in the picked strain</span></div>
     <div class="icebox"><svg id="chrsvg" role="img" aria-label="Chromosome 19 drawn twice, the reference above and the picked strain below, with a tick at every catalogued copy. The sentence above gives the counts."></svg></div>
-    <figcaption>Chromosome 19, at mm9 positions (the build the catalogue was made on). Only copies that differ between at least two of the 18 strains are drawn; the copies all strains share would fill the bar. Counts are rows of the catalogue tables, with a place counted once per strain. SINE here is B1 and B2 together, which the catalogue does not separate. "Other LTR" is MaLR, RLTR10, MuLV, VL30, RLTR1B, RLTR45 and IS2. Nellåker et al. checked 688 calls by PCR and estimate that 11% to 22% of calls are false and 5% to 28% of real differences are missed.</figcaption>
+    <figcaption>
+      <p>The chromosome 19 tracks plot mm9 positions (the genome build used for the catalogue). Only copies that vary between at least two of the 18 strains appear here; shared copies would fill the whole track. Counts follow the catalogue tables, counting each locus once per strain.</p>
+      <p>Short interspersed nuclear element (SINE) counts pool B1 and B2 together, because the catalogue does not separate them. "Other LTR" (long terminal repeat) pools MaLR, RLTR10, MuLV, VL30, RLTR1B, RLTR45, and IS2. Nellåker et al. (2012) tested 688 calls by polymerase chain reaction (PCR), estimating 11% to 22% false calls and 5% to 28% missed differences.</p>
+    </figcaption>
   </figure>
   <noscript><p>This figure needs JavaScript.</p></noscript>
   <ul class="picklist">
-    <li>C57BL/6NJ lacks 42 reference copies and carries 73 extra. The other twelve classical laboratory strains each lack between 6,480 (BALB/cJ) and 7,426 (LP/J) reference copies and carry between 5,044 (129S5/SvEvBrd) and 7,821 (NOD/ShiLtJ) extra.</li>
-    <li>Wild-derived strains differ most: SPRET/EiJ lacks 35,573 reference copies and carries 26,436 extra.</li>
-    <li>IAP, the family with the most new insertion mutations in mice (<a href="zoos.html">Mouse versus human repeats</a>): BALB/cJ lacks 755 reference IAP copies and carries 1,097 extra.</li>
+    <li>C57BL/6NJ lacks 42 reference copies and carries 73 extra copies. The other twelve classical laboratory strains each lack 6,480 (BALB/cJ) to 7,426 (LP/J) reference copies. Those same strains carry 5,044 (129S5/SvEvBrd) to 7,821 (NOD/ShiLtJ) extra copies.</li>
+    <li>Wild-derived strains diverge the most from C57BL/6J. SPRET/EiJ (a wild-derived mouse species, <i>Mus spretus</i>) lacks 35,573 reference copies and carries 26,436 extra copies.</li>
+    <li>IAP causes more documented mouse insertion mutations than any other family (<a href="zoos.html">Mouse versus human repeats</a>). BALB/cJ lacks 755 reference IAP copies and carries 1,097 extra IAP copies.</li>
   </ul>
 </section>
 
 <section id="reads">
-  <h2>What happens to the reads</h2>
-  <p>You align your reads to the reference, so every read has to find a home in C57BL/6J DNA. Pick a case.</p>
-  <div class="seg" role="group" aria-label="Case">
-    <span class="lab">Case</span>
-    <button type="button" data-case="mouse">Copy only in your mouse</button>
-    <button type="button" data-case="ref">Copy only in the reference</button>
+  <h2>What happens to RNA-seq reads</h2>
+  <p>Standard RNA-seq pipelines align reads to the C57BL/6J reference genome, so every read must find a home in C57BL/6J DNA. Pick a case below to trace where reads land.</p>
+  <div class="controls">
+    <div class="seg" role="group" aria-label="Case">
+      <span class="lab">Case</span>
+      <button type="button" data-case="mouse">Copy only in your mouse</button>
+      <button type="button" data-case="ref">Copy only in the reference</button>
+    </div>
+    <button type="button" class="reset" id="reset-reads" title="Return to Copy only in your mouse">↺ Reset case</button>
   </div>
   <figure class="ice">
     <div class="icebox"><svg id="readsvg" role="img" aria-label="Diagram: your mouse's DNA above, the reference below, and where reads from the copy go. The list below says the same."></svg></div>
     <ul class="rlist" id="rlist" aria-live="polite"></ul>
-    <figcaption>A diagram, not data. The copy is drawn as an IAP; the same holds for L1, ETn or SINE copies.</figcaption>
+    <figcaption>Schematic diagram, not measured data. The example shows an IAP copy, and the same logic holds for L1, ETn, or SINE copies.</figcaption>
   </figure>
-  <p>Lanciano and Cristofari name the problem: mapping errors come from polymorphic copies' "absence in conventional reference genomes" (p. 732), and "it is critical not to dismiss polymorphic TEs when one is analysing TE expression" (p. 724).</p>
+  <p>Lanciano and Cristofari (2020) point to the same alignment trap. Mapping errors arise from polymorphic copies' "absence in conventional reference genomes" (p. 732), so "it is critical not to dismiss polymorphic TEs when one is analysing TE expression" (p. 724).</p>
 </section>
 
 <section id="do">
-  <h2>What to do</h2>
+  <h2>What to do in your analysis</h2>
   <ol class="fixlist">
-    <li>Write down the strain and substrain your RNA came from, or the cell line and the strain it came from. B16 melanoma cells came from a C57BL/6 mouse (Cellosaurus CVCL_F936). The catalogue has no cell lines, so it cannot tell you about copies a line gained after it left the mouse; "some of these polymorphisms can even be private to a single individual" (Lanciano and Cristofari, p. 723).</li>
-    <li>C57BL/6J, or C57BL/6NJ: the reference fits. The catalogue lists 115 differences for C57BL/6NJ; other C57BL/6N lines were not sequenced. For these mice, copy-level results are as good as the tools allow (<a href="copies.html">One copy or all copies</a>).</li>
-    <li>Any other strain: before a claim about one copy, check that your strain has it. The catalogue's positions are on mm9, so lift them to mm10 first (UCSC liftOver), or test the copy by PCR or in your own DNA sequencing.</li>
-    <li>Comparing two strains at the subfamily level: part of a difference can be copy number. BALB/cJ has 1,097 IAP copies the reference lacks and lacks 755 it has, so its IAP count includes copies a C57BL/6J sample does not have. At the copy level, a copy that one strain lacks reads as switched off.</li>
-    <li>To see the extra copies, sequence your strain's DNA and call insertions; Nellåker et al. used read pairs with one end anchored next to the insertion (RetroSeq). Long reads find more: "long-read sequencing can significantly improve the detection of polymorphic TEs" (Lanciano and Cristofari, p. 733). Assembled genomes now exist for 16 strains (Lilue et al. 2018), but long repeats in them are incomplete: "the total sequence lengths are consistently shorter than GRCm38".</li>
+    <li>Record the exact mouse strain and substrain behind your RNA, or the cell line and its strain of origin. B16 melanoma cells came from a C57BL/6 mouse (Cellosaurus CVCL_F936). The Nellåker catalogue includes no cell lines, so it cannot reveal insertions a cell line gained after derivation. As Lanciano and Cristofari (2020, p. 723) note, "some of these polymorphisms can even be private to a single individual".</li>
+    <li>If your RNA comes from C57BL/6J or C57BL/6NJ, the mm10 reference matches closely. The catalogue lists 115 differences for C57BL/6NJ (other C57BL/6N lines were not sequenced). Copy-level counts for these mice are as reliable as the counting tool allows (<a href="copies.html">One copy or all copies</a>).</li>
+    <li>In any other strain, verify that a locus exists before claiming that specific copy changed. The Nellåker catalogue uses mm9 coordinates, so convert them to mm10 with UCSC liftOver first. You can also verify the insertion by PCR or in your own DNA sequencing.</li>
+    <li>When you compare two different strains at the subfamily level, copy-number differences explain part of the gap. BALB/cJ carries 1,097 extra IAP copies and lacks 755 reference copies, so its IAP total includes copies absent from C57BL/6J. At the single-copy level, a reference copy missing from one strain looks switched off.</li>
+    <li>To map extra insertions directly, sequence your strain's DNA and call non-reference insertions. Nellåker et al. (2012) detected extra copies with RetroSeq using read pairs anchored in unique flanking DNA. Long reads improve sensitivity further: "long-read sequencing can significantly improve the detection of polymorphic TEs" (Lanciano and Cristofari 2020, p. 733). Strain-specific assemblies now exist for 16 strains (Lilue et al. 2018), yet long repeats remain incomplete because "the total sequence lengths are consistently shorter than GRCm38".</li>
   </ol>
 </section>
 
 <footer>
-  <div class="sources" id="sources">
-    <div>Nellåker C, Keane TM, Yalcin B, Wong K, Agam A, Belgard TG, Flint J, Adams DJ, Frankel WN, Ponting CP (2012) The genomic landscape shaped by selection on transposable elements across 18 mouse strains. Genome Biol 13:R45. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3446317/">PMC3446317</a>. The strain counts come from its Additional file 13.</div>
-    <div>Lanciano S, Cristofari G (2020) Measuring and interpreting transposable element expression. Nat Rev Genet 21:721–736. <a href="https://doi.org/10.1038/s41576-020-0251-y">doi:10.1038/s41576-020-0251-y</a>; open author manuscript at <a href="https://inserm.hal.science/inserm-03261002">HAL inserm-03261002</a>. Page numbers are the journal's.</div>
-    <div>Lilue J, Doran AG, Fiddes IT, et al. (2018) Sixteen diverse laboratory mouse reference genomes define strain specific haplotypes and novel functional loci. Nat Genet 50:1574–1583. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6205630/">PMC6205630</a>.</div>
-    <div>Cellosaurus entry for B16, <a href="https://www.cellosaurus.org/CVCL_F936">CVCL_F936</a>.</div>
-    <div>Script: <a href="prep/q7/build_strains_json.py">build_strains_json.py</a> counts the catalogue tables; chromosome 19's length is from the UCSC mm9 chromInfo table.</div>
-  </div>
+  <details class="refs" id="refs">
+    <summary><span class="show">Show data sources and references</span><span class="hide">Hide data sources and references</span></summary>
+    <div class="sources" id="sources">
+      <div>Nellåker C, Keane TM, Yalcin B, Wong K, Agam A, Belgard TG, Flint J, Adams DJ, Frankel WN, Ponting CP (2012) The genomic landscape shaped by selection on transposable elements across 18 mouse strains. Genome Biol 13:R45. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3446317/">PMC3446317</a>. The strain counts come from its Additional file 13.</div>
+      <div>Lanciano S, Cristofari G (2020) Measuring and interpreting transposable element expression. Nat Rev Genet 21:721–736. <a href="https://doi.org/10.1038/s41576-020-0251-y">doi:10.1038/s41576-020-0251-y</a>; open author manuscript at <a href="https://inserm.hal.science/inserm-03261002">HAL inserm-03261002</a>. Page numbers are the journal's.</div>
+      <div>Lilue J, Doran AG, Fiddes IT, et al. (2018) Sixteen diverse laboratory mouse reference genomes define strain specific haplotypes and novel functional loci. Nat Genet 50:1574–1583. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6205630/">PMC6205630</a>.</div>
+      <div>Cellosaurus entry for B16, <a href="https://www.cellosaurus.org/CVCL_F936">CVCL_F936</a>.</div>
+      <div>Script: <a href="prep/q7/build_strains_json.py">build_strains_json.py</a> counts the catalogue tables; chromosome 19's length is from the UCSC mm9 chromInfo table.</div>
+    </div>
+  </details>
   <div>Made by Samuel Ahuno. Colours: Okabe-Ito palette, colour-blind safe.</div>
 </footer>
 
