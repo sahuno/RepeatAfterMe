@@ -18,6 +18,7 @@
 
   var S = { sp: 'mouse', d: '200', body: DEF.mouse.body, ltr: DEF.mouse.ltr };
   var AP = 'ltr5', AM = 'map';
+  var V3 = { mode: 'virion', part: 'all', rx: 0.35, ry: -0.55, spin: false };
   function sp() { return L.species[S.sp]; }
   function main() { return sp().byD['200']; }
   function cur() { return sp().byD[S.d]; }
@@ -258,6 +259,256 @@
       '<p class="rbody">' + esc(curPart.does) + '</p>' +
       '<p class="rmeta">' + esc(curPart.note) + '</p>';
   }
+
+  // ---------- 0b. 3D retrovirus cutaway + real RCSB PDB atomic zoom (#virion) ----------
+  function cssVar(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+  function hexToRgb(h) {
+    h = (h || '#888888').replace('#', '');
+    if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+    var n = parseInt(h, 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+  function shadeRgb(rgb, f) {
+    return 'rgb(' + Math.max(0, Math.min(255, Math.round(rgb[0] * f))) + ',' +
+      Math.max(0, Math.min(255, Math.round(rgb[1] * f))) + ',' +
+      Math.max(0, Math.min(255, Math.round(rgb[2] * f))) + ')';
+  }
+  function rot3(x, y, z, rx, ry) {
+    var cy = Math.cos(ry), sy = Math.sin(ry), x1 = x * cy + z * sy, z1 = -x * sy + z * cy;
+    var cx = Math.cos(rx), sx = Math.sin(rx);
+    return [x1, y * cx - z1 * sx, y * sx + z1 * cx];
+  }
+  function fibSphere(n, r, cutaway) {
+    var pts = [], phi = Math.PI * (3 - Math.sqrt(5));
+    for (var i = 0; i < n; i++) {
+      var y = 1 - (i / (n - 1)) * 2, rad = Math.sqrt(Math.max(0, 1 - y * y)), th = phi * i;
+      var x = Math.cos(th) * rad, z = Math.sin(th) * rad;
+      if (cutaway && x > 0.02 && y > -0.15 && z > 0.02) continue;
+      pts.push([x * r, y * r, z * r]);
+    }
+    return pts;
+  }
+  var MEMB3 = fibSphere(250, 0.82, true), ENV3 = fibSphere(36, 0.85, true), GAG3 = fibSphere(135, 0.56, true);
+  var POL3 = [[-0.18, 0.14, 0.08], [0.14, -0.18, -0.05], [-0.08, -0.14, 0.22], [0.22, 0.12, -0.12]];
+  var PRO3 = [[0.06, 0.24, 0.14], [-0.22, -0.04, -0.16], [0.12, -0.22, 0.14], [-0.14, 0.20, -0.18]];
+  var RNA3A = [], RNA3B = [];
+  for (var ri = 0; ri <= 48; ri++) {
+    var ra = ri * 0.34, rr = 0.28 * Math.sin(ri / 48 * Math.PI);
+    RNA3A.push([Math.cos(ra) * rr - 0.04, (ri / 48 - 0.5) * 0.70, Math.sin(ra) * rr + 0.02]);
+    RNA3B.push([Math.cos(ra + 2.3) * rr + 0.04, (ri / 48 - 0.5) * 0.66, Math.sin(ra + 2.3) * rr - 0.03]);
+  }
+  var V3INFO = {
+    all: { col: 'var(--g-gag)', title: 'Whole 3D retrovirus cutaway', pill: 'Click Atomic Gag, Pol, or Env above to zoom in',
+      body: function () { return S.sp === 'human'
+        ? 'Human HERV-K carries all four viral genes: Gag (capsid shell), Pro (protease), Pol (reverse transcriptase and integrase), and Env (outer spikes) surrounding two copies of the viral RNA genome.'
+        : 'Most mouse IAP copies lost their Env spike gene, so particles stay inside the endoplasmic reticulum instead of exiting the cell and copy strictly intracellularly (Gagnier et al. 2019).'; } },
+    env: { col: 'var(--g-env)', title: 'Env · Outer surface glycoprotein spikes', pill: 'Present in HERV-K · Lost in most IAP',
+      body: function () { return S.sp === 'human'
+        ? 'Trimeric Env spikes sit on the lipid envelope so an infectious retrovirus can bind a host receptor and enter a new cell (Kazazian and Moran 2017).'
+        : 'Most mouse IAP copies lack an env gene, so the outer envelope has no spikes in Mouse mode. Switch to Human at the top to see the Env spikes.'; } },
+    gag: { col: 'var(--g-gag)', title: 'Gag · Structural capsid shell', pill: 'Inner protein shell',
+      body: function () { return 'Gag polyproteins assemble into a hexameric lattice shell that encloses and protects the viral RNA genome inside the particle.'; } },
+    pol: { col: 'var(--g-pol)', title: 'Pol · Reverse transcriptase & integrase', pill: 'Copying & pasting enzymes',
+      body: function () { return 'Reverse transcriptase copies the viral RNA genome back into double-stranded DNA, and integrase pastes that DNA into a host chromosome.'; } },
+    pro: { col: 'var(--g-pro)', title: 'Pro · Viral protease', pill: 'Maturation scissors',
+      body: function () { return 'Protease cleaves newly synthesized Gag and Pol polyproteins into separate working enzymes and structural capsid subunits.'; } },
+    rna: { col: 'var(--part-ltr)', title: 'Viral RNA genome (two copies)', pill: 'Started at 5′ LTR · Ends at 3′ LTR',
+      body: function () { return 'Two single-stranded RNA molecules transcribed from the provirus 5′ LTR to its 3′ LTR sit coiled inside the Gag capsid shell.'; } }
+  };
+
+  function isDarkTheme() {
+    var dt = document.documentElement.getAttribute('data-theme');
+    if (dt === 'dark') return true;
+    if (dt === 'light') return false;
+    return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  }
+
+  function draw3DCanvas() {
+    var canvas = $('virion3d');
+    if (!canvas) return;
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    var W = canvas.clientWidth || 600, H = canvas.clientHeight || 360;
+    if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
+      canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+    }
+    var ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    var cx = W / 2, cy = H / 2;
+
+    if (V3.mode === 'virion') {
+      var sc = Math.min(W, H) * 0.40, hl = V3.part, hasEnv = S.sp === 'human', dark = isDarkTheme();
+      var colEnv = hexToRgb(cssVar('--g-env')), colGag = hexToRgb(cssVar('--g-gag'));
+      var colPol = hexToRgb(cssVar('--g-pol')), colPro = hexToRgb(cssVar('--g-pro'));
+      var colRna = hexToRgb(cssVar('--part-ltr')), colMem = dark ? [90, 102, 122] : [165, 176, 192];
+      var items = [];
+      MEMB3.forEach(function (p) {
+        var q = rot3(p[0], p[1], p[2], V3.rx, V3.ry);
+        items.push({ z: q[2], kind: 'dot', x: cx + q[0] * sc, y: cy + q[1] * sc, r: 5.4, col: colMem, alpha: hl === 'all' ? 0.34 : 0.12 });
+      });
+      if (hasEnv) {
+        ENV3.forEach(function (p) {
+          var b = rot3(p[0], p[1], p[2], V3.rx, V3.ry), tip = rot3(p[0] * 1.19, p[1] * 1.19, p[2] * 1.19, V3.rx, V3.ry);
+          items.push({ z: (b[2] + tip[2]) / 2, kind: 'spike', x1: cx + b[0] * sc, y1: cy + b[1] * sc, x2: cx + tip[0] * sc, y2: cy + tip[1] * sc, col: colEnv, alpha: (hl !== 'all' && hl !== 'env') ? 0.14 : 0.96, r: 6.2 });
+        });
+      }
+      GAG3.forEach(function (p) {
+        var q = rot3(p[0], p[1], p[2], V3.rx, V3.ry);
+        items.push({ z: q[2], kind: 'dot', x: cx + q[0] * sc, y: cy + q[1] * sc, r: 7.0, col: colGag, alpha: (hl !== 'all' && hl !== 'gag') ? 0.14 : 0.90 });
+      });
+      POL3.forEach(function (p) {
+        var q = rot3(p[0], p[1], p[2], V3.rx, V3.ry);
+        items.push({ z: q[2], kind: 'dot', x: cx + q[0] * sc, y: cy + q[1] * sc, r: 10.2, col: colPol, alpha: (hl !== 'all' && hl !== 'pol') ? 0.14 : 0.98 });
+      });
+      PRO3.forEach(function (p) {
+        var q = rot3(p[0], p[1], p[2], V3.rx, V3.ry);
+        items.push({ z: q[2], kind: 'dot', x: cx + q[0] * sc, y: cy + q[1] * sc, r: 6.0, col: colPro, alpha: (hl !== 'all' && hl !== 'pro') ? 0.14 : 0.96 });
+      });
+      [RNA3A, RNA3B].forEach(function (strand) {
+        var prev = null;
+        strand.forEach(function (p) {
+          var q = rot3(p[0], p[1], p[2], V3.rx, V3.ry);
+          if (prev) items.push({ z: (prev[2] + q[2]) / 2, kind: 'seg', x1: cx + prev[0] * sc, y1: cy + prev[1] * sc, x2: cx + q[0] * sc, y2: cy + q[1] * sc, col: colRna, alpha: (hl !== 'all' && hl !== 'rna') ? 0.14 : 0.95, w: 3.3 });
+          prev = q;
+        });
+      });
+      items.sort(function (a, b) { return a.z - b.z; });
+      items.forEach(function (it) {
+        var depth = 0.60 + 0.45 * ((it.z + 1.1) / 2.2);
+        ctx.globalAlpha = it.alpha;
+        if (it.kind === 'seg') {
+          ctx.strokeStyle = shadeRgb(it.col, depth); ctx.lineWidth = it.w; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(it.x1, it.y1); ctx.lineTo(it.x2, it.y2); ctx.stroke();
+        } else if (it.kind === 'spike') {
+          ctx.strokeStyle = shadeRgb(it.col, depth * 0.85); ctx.lineWidth = 3.1; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(it.x1, it.y1); ctx.lineTo(it.x2, it.y2); ctx.stroke();
+          var g1 = ctx.createRadialGradient(it.x2 - 2, it.y2 - 2, 1, it.x2, it.y2, it.r);
+          g1.addColorStop(0, shadeRgb(it.col, Math.min(1.45, depth * 1.35))); g1.addColorStop(1, shadeRgb(it.col, depth * 0.72));
+          ctx.fillStyle = g1; ctx.beginPath(); ctx.arc(it.x2, it.y2, it.r, 0, Math.PI * 2); ctx.fill();
+        } else {
+          var g2 = ctx.createRadialGradient(it.x - it.r * 0.3, it.y - it.r * 0.3, it.r * 0.15, it.x, it.y, it.r);
+          g2.addColorStop(0, shadeRgb(it.col, Math.min(1.45, depth * 1.35))); g2.addColorStop(1, shadeRgb(it.col, depth * 0.68));
+          ctx.fillStyle = g2; ctx.beginPath(); ctx.arc(it.x, it.y, it.r, 0, Math.PI * 2); ctx.fill();
+        }
+      });
+      ctx.globalAlpha = 1;
+    } else {
+      var PDB = window.HERVK_3D || {}, entry = PDB[V3.mode];
+      if (!entry) return;
+      var sc2 = Math.min(W, H) * 0.43;
+      var pals = {
+        gag: [hexToRgb('#0072B2'), hexToRgb('#56B4E9'), hexToRgb('#2a78d6'), hexToRgb('#0072B2'), hexToRgb('#56B4E9'), hexToRgb('#2a78d6')],
+        pol: [hexToRgb('#E69F00'), hexToRgb('#56B4E9')],
+        env: [hexToRgb('#CC79A7'), hexToRgb('#d68ab5'), hexToRgb('#a65c87'), hexToRgb('#0072B2'), hexToRgb('#56B4E9'), hexToRgb('#2a78d6')]
+      }[V3.mode] || [hexToRgb('#0072B2')];
+      var colDna = hexToRgb(cssVar('--part-ltr')), segs = [], pi = 0;
+      entry.chains.forEach(function (ch) {
+        var col = ch.kind === 'dna' ? colDna : pals[pi++ % pals.length], pts = ch.pts, n = pts.length / 3, prev = null;
+        for (var i = 0; i < n; i++) {
+          var q = rot3(pts[i * 3], pts[i * 3 + 1], pts[i * 3 + 2], V3.rx, V3.ry);
+          if (prev && Math.hypot(q[0] - prev[0], q[1] - prev[1], q[2] - prev[2]) < 0.22) {
+            segs.push({ z: (prev[2] + q[2]) / 2, x1: cx + prev[0] * sc2, y1: cy + prev[1] * sc2, x2: cx + q[0] * sc2, y2: cy + q[1] * sc2, col: col, w: ch.kind === 'dna' ? 4.4 : 2.6 });
+          }
+          prev = q;
+        }
+      });
+      segs.sort(function (a, b) { return a.z - b.z; });
+      ctx.lineCap = 'round';
+      segs.forEach(function (s) {
+        var depth = 0.45 + 0.65 * ((s.z + 1.0) / 2.0);
+        ctx.globalAlpha = Math.max(0.28, Math.min(1, 0.35 + 0.72 * ((s.z + 1.0) / 2.0)));
+        ctx.strokeStyle = shadeRgb(s.col, depth);
+        ctx.lineWidth = s.w * (0.75 + 0.35 * ((s.z + 1.0) / 2.0));
+        ctx.beginPath(); ctx.moveTo(s.x1, s.y1); ctx.lineTo(s.x2, s.y2); ctx.stroke();
+      });
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  function draw3D() {
+    var canvas = $('virion3d'), hud = $('hud3d'), leg = $('leg3d'), bar = $('vpartbar'), read = $('read3d'), spinBtn = $('spin3d');
+    if (!canvas || !hud || !read) return;
+    draw3DCanvas();
+    Array.prototype.forEach.call(document.querySelectorAll('[data-hmode]'), function (b) {
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-hmode') === V3.mode));
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-vpart]'), function (b) {
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-vpart') === V3.part));
+    });
+    if (V3.mode === 'virion') {
+      hud.textContent = S.sp === 'human' ? 'Human HERV-K · Whole 3D virion (with Env)' : 'Mouse IAP · Intracisternal 3D particle (Env lost)';
+      if (leg) leg.style.display = 'flex';
+      if (bar) bar.style.display = 'flex';
+      if (spinBtn) spinBtn.hidden = true;
+      var info = V3INFO[V3.part] || V3INFO.all;
+      read.style.borderLeftColor = info.col;
+      read.innerHTML = '<div class="rhead"><span class="rtitle">' + esc(info.title) + '</span><span class="rpill">' + esc(info.pill) + '</span></div>' +
+        '<p class="rbody">' + esc(info.body()) + '</p>';
+    } else {
+      var PDB = window.HERVK_3D || {}, d = PDB[V3.mode];
+      if (!d) return;
+      var cols = { gag: 'var(--g-gag)', pol: 'var(--g-pol)', env: 'var(--g-env)' };
+      hud.textContent = 'Atomic zoom · PDB ' + d.id + ' (' + d.method + ' ' + d.res + ')';
+      if (leg) leg.style.display = 'none';
+      if (bar) bar.style.display = 'none';
+      if (spinBtn) { spinBtn.hidden = false; spinBtn.textContent = V3.spin ? 'Pause spin' : 'Auto-spin'; spinBtn.setAttribute('aria-pressed', String(V3.spin)); }
+      read.style.borderLeftColor = cols[V3.mode];
+      read.innerHTML = '<div class="rhead"><span class="rtitle">' + esc(d.role) + ' · ' + esc(d.title) + '</span>' +
+        '<span class="rpill">RCSB PDB <a href="https://www.rcsb.org/structure/' + esc(d.id) + '" target="_blank" rel="noopener">' + esc(d.id) + '</a> · ' + esc(d.method) + ' ' + esc(d.res) + ' (' + d.year + ')</span></div>' +
+        '<p class="rbody">' + esc(d.desc) + (S.sp === 'mouse' && V3.mode === 'env' ? ' Note: this solved spike comes from human HERV-K; most mouse IAP copies have lost their env gene.' : '') + '</p>';
+    }
+  }
+
+  var spinRaf = 0;
+  function tick3D() {
+    if (!V3.spin || V3.mode === 'virion') { spinRaf = 0; return; }
+    V3.ry += 0.007;
+    draw3DCanvas();
+    spinRaf = requestAnimationFrame(tick3D);
+  }
+  function syncSpin3D() {
+    if (V3.spin && V3.mode !== 'virion' && !spinRaf) spinRaf = requestAnimationFrame(tick3D);
+  }
+
+  (function bind3D() {
+    var c = $('virion3d');
+    if (!c) return;
+    var down = false, lx = 0, ly = 0;
+    c.addEventListener('pointerdown', function (e) {
+      down = true; lx = e.clientX; ly = e.clientY;
+      if (V3.spin) { V3.spin = false; draw3D(); }
+      try { c.setPointerCapture(e.pointerId); } catch (err) {}
+    });
+    c.addEventListener('pointermove', function (e) {
+      if (!down) return;
+      V3.ry += (e.clientX - lx) * 0.011; V3.rx += (e.clientY - ly) * 0.011;
+      lx = e.clientX; ly = e.clientY;
+      draw3DCanvas();
+    });
+    c.addEventListener('pointerup', function () { down = false; });
+    c.addEventListener('pointercancel', function () { down = false; });
+    var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    Array.prototype.forEach.call(document.querySelectorAll('[data-hmode]'), function (b) {
+      b.addEventListener('click', function () {
+        V3.mode = b.getAttribute('data-hmode');
+        V3.rx = V3.mode === 'virion' ? 0.35 : 0.25;
+        V3.ry = V3.mode === 'virion' ? -0.55 : 0.4;
+        V3.spin = V3.mode !== 'virion' && !reducedMotion;
+        draw3D(); syncSpin3D();
+      });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-vpart]'), function (b) {
+      b.addEventListener('click', function () { V3.part = b.getAttribute('data-vpart'); draw3D(); });
+    });
+    var sb = $('spin3d');
+    if (sb) sb.addEventListener('click', function () { V3.spin = !V3.spin; draw3D(); syncSpin3D(); });
+    var rb = $('reset3d');
+    if (rb) rb.addEventListener('click', function () { V3.mode = 'virion'; V3.part = 'all'; V3.rx = 0.35; V3.ry = -0.55; V3.spin = false; draw3D(); });
+    if (window.matchMedia) {
+      var mq = window.matchMedia('(prefers-color-scheme: dark)');
+      if (mq.addEventListener) mq.addEventListener('change', draw3DCanvas);
+    }
+  })();
 
   // ---------- 1. one copy, three rows ----------
   function drawCopy() {
@@ -517,6 +768,7 @@
     s.push('<div>Copies rebuilt by position with <a href="prep/ltr_structure.py">ltr_structure.py</a> (rule in its header); the two ends compared with <a href="prep/ltr_pair_identity.py">ltr_pair_identity.py</a> using sequence from the <a href="https://api.genome.ucsc.edu/">UCSC REST API</a>; page data built by <a href="prep/build_ltr_json.py">build_ltr_json.py</a>.</div>');
     s.push('<div>Quotes and the HML-2 count: Subramanian RP, Wildschutte JH, Russo C, Coffin JM. <a href="https://doi.org/10.1186/1742-4690-8-90">Identification, characterization, and comparative genomic distribution of the HERV-K (HML-2) group of human endogenous retroviruses</a>. Retrovirology 2011;8:90.</div>');
     s.push('<div>ERV coding genes and IAP env loss: Gagnier L, Belancio VP, Mager DL (2019) Mouse germ line mutations due to retrotransposon insertions. Mob DNA 10:15. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6466679/">PMC6466679</a>; Kazazian HH Jr, Moran JV (2017) Mobile DNA in health and disease. N Engl J Med 377:361–370. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5980640/">PMC5980640</a>; Griffin GK et al. (2021) Nature 595:309–314. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9166167/">PMC9166167</a>.</div>');
+    s.push('<div>3D atomic structures (human HERV-K, RCSB Protein Data Bank): Gag immature lattice <a href="https://www.rcsb.org/structure/8C9M">8C9M</a> (Cryo-EM, 3.20 Å, 2023); reverse transcriptase with dsDNA <a href="https://www.rcsb.org/structure/7SR6">7SR6</a> (X-ray diffraction, 2.62 Å, 2022); pre-fusion Envelope trimer ectodomain <a href="https://www.rcsb.org/structure/9O4F">9O4F</a> (Cryo-EM, 2.24 Å, 2025).</div>');
     $('sources').innerHTML = s.join('');
   })();
 
@@ -524,7 +776,7 @@
   function render() {
     Array.prototype.forEach.call(document.querySelectorAll('[data-sp]'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-sp') === S.sp)); });
     fillBodyPick(); fillLtrPick();
-    drawAnatomy(); drawCopy(); drawFlank(); drawSolo(); drawAge(); drawRoles();
+    drawAnatomy(); draw3D(); drawCopy(); drawFlank(); drawSolo(); drawAge(); drawRoles();
     try {
       var u = new URLSearchParams();
       if (S.sp !== 'mouse') u.set('sp', S.sp);
@@ -552,7 +804,7 @@
     if (p.ltr && main().roles[p.ltr]) S.ltr = p.ltr;
     render();
   }
-  function reset() { S = { sp: 'mouse', d: '200', body: DEF.mouse.body, ltr: DEF.mouse.ltr }; S.ltr = bestLtr(S.body) || S.ltr; AP = 'ltr5'; AM = 'map'; render(); }
+  function reset() { S = { sp: 'mouse', d: '200', body: DEF.mouse.body, ltr: DEF.mouse.ltr }; S.ltr = bestLtr(S.body) || S.ltr; AP = 'ltr5'; AM = 'map'; V3 = { mode: 'virion', part: 'all', rx: 0.35, ry: -0.55, spin: false }; render(); }
 
   Array.prototype.forEach.call(document.querySelectorAll('[data-sp]'), function (b) { b.addEventListener('click', function () { set({ sp: b.getAttribute('data-sp') }); }); });
   Array.prototype.forEach.call(document.querySelectorAll('[data-d]'), function (b) { b.addEventListener('click', function () { set({ d: b.getAttribute('data-d') }); }); });

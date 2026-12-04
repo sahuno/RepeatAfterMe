@@ -3,9 +3,10 @@
   --f-ERVK: #009E73; --f-ERV1: #0072B2; --f-ERVL: #D55E00; --f-MaLR: #CC79A7; --f-other: #a3a9b3;
   --part-ltr: #00785a; --part-ltr-ink: #ffffff; --part-body: #6cc5a8; --part-one: #a8dcc9; --part-none: #c9ced6;
   --g-gag: #0072B2; --g-pro: #56B4E9; --g-pol: #E69F00; --g-env: #CC79A7;
+  --stage-bg: #eef1f6; --stage-bg2: #f8f9fb;
 }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --f-MaLR: #C06D9E; --f-other: #6b727d; --part-ltr: #2fbf94; --part-ltr-ink: #15181d; --part-body: #1f7a5e; --part-one: #2a5a4b; --part-none: #3a4049; --g-gag: #4ca3dd; --g-pro: #6ec4f0; --g-pol: #f0ab24; --g-env: #d68ab5; } }
-:root[data-theme="dark"] { --f-MaLR: #C06D9E; --f-other: #6b727d; --part-ltr: #2fbf94; --part-ltr-ink: #15181d; --part-body: #1f7a5e; --part-one: #2a5a4b; --part-none: #3a4049; --g-gag: #4ca3dd; --g-pro: #6ec4f0; --g-pol: #f0ab24; --g-env: #d68ab5; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --f-MaLR: #C06D9E; --f-other: #6b727d; --part-ltr: #2fbf94; --part-ltr-ink: #15181d; --part-body: #1f7a5e; --part-one: #2a5a4b; --part-none: #3a4049; --g-gag: #4ca3dd; --g-pro: #6ec4f0; --g-pol: #f0ab24; --g-env: #d68ab5; --stage-bg: #0c0e12; --stage-bg2: #141820; } }
+:root[data-theme="dark"] { --f-MaLR: #C06D9E; --f-other: #6b727d; --part-ltr: #2fbf94; --part-ltr-ink: #15181d; --part-body: #1f7a5e; --part-one: #2a5a4b; --part-none: #3a4049; --g-gag: #4ca3dd; --g-pro: #6ec4f0; --g-pol: #f0ab24; --g-env: #d68ab5; --stage-bg: #0c0e12; --stage-bg2: #141820; }
 
 .stickybar { position: sticky; top: 0; z-index: 10; background: var(--bg); padding: 8px 0; border-bottom: 1px solid var(--rule); }
 select { font: 0.9rem var(--mono); color: var(--ink); background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 5px 8px; max-width: 100%; }
@@ -64,3 +65,16 @@ svg#anatsvg .part:hover rect.box, svg#anatsvg .part.on rect.box { stroke: var(--
 .anatread .rpill { font-family: var(--mono); font-size: 0.78rem; color: var(--muted); background: var(--bg); border: 1px solid var(--rule); border-radius: 999px; padding: 2px 9px; }
 .anatread .rbody { font-size: 0.94rem; color: var(--ink); }
 .anatread .rmeta { font-size: 0.88rem; color: var(--ink-2); }
+
+/* Interactive 3D cutaway virion + real PDB atomic viewer (#virion) */
+.stage3d { position: relative; background: radial-gradient(circle at 50% 44%, var(--stage-bg2), var(--stage-bg)); border: 1px solid var(--rule); border-radius: 6px; overflow: hidden; }
+canvas.view3d { display: block; width: 100%; height: 360px; cursor: grab; touch-action: none; }
+canvas.view3d:active { cursor: grabbing; }
+.hud3d-top { position: absolute; top: 10px; left: 12px; right: 12px; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; pointer-events: none; }
+.hud3d-badge { font-family: var(--mono); font-size: 0.76rem; color: var(--ink-2); background: color-mix(in srgb, var(--surface) 88%, transparent); border: 1px solid var(--rule); border-radius: 6px; padding: 4px 9px; }
+.hud3d-hint { font-family: var(--display); font-size: 0.74rem; color: var(--muted); background: color-mix(in srgb, var(--surface) 82%, transparent); border: 1px solid var(--rule); border-radius: 999px; padding: 3px 10px; }
+.hud3d-bot { position: absolute; bottom: 10px; left: 12px; right: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; pointer-events: none; }
+.legend3d { display: flex; flex-wrap: wrap; gap: 6px 12px; background: color-mix(in srgb, var(--surface) 88%, transparent); border: 1px solid var(--rule); border-radius: 6px; padding: 5px 10px; font-family: var(--display); font-size: 0.78rem; color: var(--ink-2); }
+.legend3d span { display: inline-flex; align-items: center; gap: 5px; }
+.legend3d i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+@media (max-width: 520px) { canvas.view3d { height: 300px; } .hud3d-hint { display: none; } }
