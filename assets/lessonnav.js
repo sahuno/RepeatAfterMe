@@ -4,20 +4,25 @@
 // Each lesson section needs <section id="..."> with an <h2> to appear in the menu.
 (function () {
   'use strict';
+  var CHAPTERS = [
+    { id: 'genome', title: '1 · Genome & table' },
+    { id: 'counting', title: '2 · Aligning & counting' },
+    { id: 'biology', title: '3 · Biology & checks' }
+  ];
   var LESSONS = [
-    { href: 'names.html', title: 'Class, family, subfamily' },
-    { href: 'ltr.html', title: 'LTR ends and -int bodies' },
-    { href: 'copying.html', title: 'How repeats copy and break' },
-    { href: 'zoos.html', title: 'Mouse versus human repeats' },
-    { href: 'strains.html', title: 'Repeats across mouse strains' },
-    { href: 'multimap.html', title: 'Reads that fit many copies' },
-    { href: 'tools.html', title: 'How counting tools differ' },
-    { href: 'copies.html', title: 'One copy or all copies' },
-    { href: 'units.html', title: 'Table rows versus subfamilies' },
-    { href: 'passenger.html', title: 'Read-through or own promoter' },
-    { href: 'silencing.html', title: 'How cells keep repeats silent' },
-    { href: 'antigens.html', title: 'Antigens and chimeric RNA' },
-    { href: 'checklist.html', title: 'Ten checks before reporting' }
+    { href: 'names.html', title: 'Class, family, subfamily', ch: 'genome' },
+    { href: 'ltr.html', title: 'LTR ends and -int bodies', ch: 'genome' },
+    { href: 'copying.html', title: 'How repeats copy and break', ch: 'genome' },
+    { href: 'zoos.html', title: 'Mouse versus human repeats', ch: 'genome' },
+    { href: 'strains.html', title: 'Repeats across mouse strains', ch: 'genome' },
+    { href: 'multimap.html', title: 'Reads that fit many copies', ch: 'counting' },
+    { href: 'tools.html', title: 'How counting tools differ', ch: 'counting' },
+    { href: 'copies.html', title: 'One copy or all copies', ch: 'counting' },
+    { href: 'units.html', title: 'Table rows versus subfamilies', ch: 'counting' },
+    { href: 'passenger.html', title: 'Read-through or own promoter', ch: 'counting' },
+    { href: 'silencing.html', title: 'How cells keep repeats silent', ch: 'biology' },
+    { href: 'antigens.html', title: 'Antigens and chimeric RNA', ch: 'biology' },
+    { href: 'checklist.html', title: 'Ten checks before reporting', ch: 'biology' }
   ];
   var here = location.pathname.split('/').pop() || 'index.html';
   var idx = -1;
@@ -31,7 +36,23 @@
   var heads = Array.prototype.slice.call(document.querySelectorAll('section[id] > h2'));
   var aside = document.querySelector('aside.lnav');
   var secsHtml = heads.map(function (h) { return '<li><a href="#' + esc(h.parentNode.id) + '">' + esc(h.textContent) + '</a></li>'; }).join('');
-  var lessonsHtml = LESSONS.map(function (l, i) { return '<li><a href="' + l.href + '"' + (i === idx ? ' aria-current="page"' : '') + '>' + esc(l.title) + '</a></li>'; }).join('');
+  var curCh = LESSONS[idx].ch;
+  var lessonsHtml = CHAPTERS.map(function (c) {
+    var items = [];
+    LESSONS.forEach(function (l, i) {
+      if (l.ch === c.id) {
+        items.push('<li><a href="' + l.href + '"' + (i === idx ? ' aria-current="page"' : '') + '>' + esc(l.title) + '</a></li>');
+      }
+    });
+    if (!items.length) return '';
+    var open = c.id === curCh;
+    return '<li class="lnav-grp">' +
+      '<button type="button" class="lnav-ch" aria-expanded="' + open + '">' +
+      '<span class="lnav-caret" aria-hidden="true">' + (open ? '▾' : '▸') + '</span>' +
+      '<span class="lnav-ch-t">' + esc(c.title) + '</span>' +
+      '<span class="lnav-ch-n">' + items.length + '</span></button>' +
+      '<ol class="lnav-ch-list"' + (open ? '' : ' hidden') + '>' + items.join('') + '</ol></li>';
+  }).join('');
   if (!aside) {
     aside = document.createElement('aside');
     aside.className = 'lnav';
@@ -49,6 +70,16 @@
     var lessOl = aside.querySelector('.lnav-lessons');
     if (lessOl) lessOl.innerHTML = lessonsHtml;
   }
+  aside.querySelectorAll('.lnav-ch').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var open = btn.getAttribute('aria-expanded') === 'true';
+      btn.setAttribute('aria-expanded', String(!open));
+      var caret = btn.querySelector('.lnav-caret');
+      if (caret) caret.textContent = !open ? '▾' : '▸';
+      var list = btn.nextElementSibling;
+      if (list) list.hidden = open;
+    });
+  });
   var showBtn = document.getElementById('tocshow');
   if (!showBtn) {
     showBtn = document.createElement('button');

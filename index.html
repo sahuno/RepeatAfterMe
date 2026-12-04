@@ -8,22 +8,47 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=JetBrains+Mono:wght@400;600&display=swap">
-<link rel="stylesheet" href="assets/site.css?v=87ce601e">
+<link rel="stylesheet" href="assets/site.css?v=7d70faaf">
 <link rel="stylesheet" href="assets/classes.css?v=cc4025f2">
 <script src="assets/classes.js?v=f78739be" defer></script>
+<script src="assets/catalog.js?v=26cffae9" defer></script>
 <style>
 /* Landing page only */
 header.hero { padding: 40px 0 22px; display: flex; flex-direction: column; gap: 16px; }
+.cat-paths { display: grid; grid-template-columns: 1fr; gap: 8px; }
+@media (min-width: 720px) { .cat-paths { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.pathbtn { text-align: left; background: var(--surface); border: 1px solid var(--rule); border-left: 3px solid var(--accent); border-radius: 6px; padding: 11px 13px; cursor: pointer; display: flex; flex-direction: column; gap: 4px; color: var(--ink); font: inherit; transition: border-color 0.14s, background 0.14s; }
+.pathbtn:hover { border-color: var(--ink-2); border-left-color: var(--accent); }
+.pathbtn[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 10%, var(--surface)); border-color: var(--accent); }
+.pathbtn b { font-family: var(--display); font-size: 0.94rem; line-height: 1.25; }
+.pathbtn span { font-size: 0.84rem; color: var(--ink-2); line-height: 1.38; }
+.cat-searchrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.cat-searchbox { flex: 1 1 220px; min-width: 0; display: flex; align-items: center; gap: 8px; background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 7px 12px; }
+.cat-searchbox:focus-within { border-color: var(--accent); }
+.cat-searchbox .cat-slabel { font-family: var(--display); font-size: 0.84rem; color: var(--muted); flex-shrink: 0; }
+.cat-searchbox input { flex: 1 1 auto; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--ink); font: 400 0.94rem var(--body); }
+.cat-searchbox .cat-cnt { font-family: var(--mono); font-size: 0.76rem; color: var(--muted); white-space: nowrap; flex-shrink: 0; }
+.cat-pill { font-family: var(--display); font-size: 0.84rem; font-weight: 600; padding: 7px 13px; border-radius: 999px; border: 1px solid var(--rule); background: var(--surface); color: var(--ink-2); cursor: pointer; }
+.cat-pill:hover { border-color: var(--ink-2); color: var(--ink); }
+.cat-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.cat-tabs button { font-family: var(--display); font-size: 0.82rem; font-weight: 600; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--rule); background: var(--surface); color: var(--ink-2); cursor: pointer; transition: border-color 0.14s, background 0.14s; }
+.cat-tabs button:hover { border-color: var(--ink-2); color: var(--ink); }
+.cat-tabs button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.cat-status { font-family: var(--display); font-size: 0.84rem; font-weight: 600; color: var(--accent); margin: 0; }
+.cat-empty { background: var(--surface); border: 1px dashed var(--rule); border-radius: 6px; padding: 18px 16px; color: var(--ink-2); font-size: 0.94rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.cat-empty[hidden], .cat-status[hidden], .lgroup[hidden], .lessoncard[hidden], .soon[hidden], .lgroup h3[hidden] { display: none; }
 .lgroup { display: flex; flex-direction: column; gap: 10px; }
-.lgroup + .lgroup { margin-top: 12px; }
+.lgroup + .lgroup { margin-top: 8px; }
 .lgroup h3 { font-family: var(--display); font-size: 0.78rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 0; }
 .lessongrid { display: grid; grid-template-columns: 1fr; gap: 10px; }
 @media (min-width: 700px) { .lessongrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.lessoncard { display: flex; flex-direction: column; gap: 5px; background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 13px 15px; color: var(--ink); text-decoration: none; transition: border-color 0.14s; }
+.lessoncard { display: flex; flex-direction: column; gap: 6px; background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 13px 15px; color: var(--ink); text-decoration: none; transition: border-color 0.14s; }
 .lessoncard .lhead { display: flex; align-items: baseline; gap: 8px; }
 .lessoncard .lnum { font-family: var(--mono); font-size: 0.76rem; font-weight: 600; color: var(--muted); flex-shrink: 0; }
 .lessoncard b { font-family: var(--display); font-size: 1.06rem; line-height: 1.22; }
 .lessoncard .ldesc { color: var(--ink-2); font-size: 0.94rem; line-height: 1.45; }
+.lessoncard .ltags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 2px; }
+.lessoncard .ltag { font-family: var(--mono); font-size: 0.69rem; color: var(--muted); background: var(--bg); border: 1px solid var(--rule); border-radius: 4px; padding: 1px 6px; }
 .lessoncard:hover { border-color: var(--ink-2); }
 .lessoncard:hover .lnum { color: var(--accent); }
 .soon { background: var(--surface); border: 1px dashed var(--rule); border-radius: 6px; padding: 13px 15px; color: var(--ink-2); font-size: 0.94rem; }
@@ -98,38 +123,53 @@ header.hero { padding: 40px 0 22px; display: flex; flex-direction: column; gap: 
 
 <section id="lessons">
   <h2>Lessons</h2>
-  <p>Each lesson answers one question with interactive figures, ordered from what sits in the genome to how to verify an RNA-seq result.</p>
+  <p>Pick a guided path for your question, search by repeat or tool, or browse one chapter at a time.</p>
 
-  <div class="lgroup">
+  <div class="cat-paths" id="cat-paths" role="group" aria-label="Guided starting paths"></div>
+
+  <div class="cat-searchrow">
+    <label class="cat-searchbox"><span class="cat-slabel">Search</span><input id="cat-q" type="search" placeholder="Filter by topic, repeat, or tool (e.g. L1, STAR, 3D, silencing)..."><span class="cat-cnt" id="cat-cnt" aria-live="polite"></span></label>
+    <button type="button" class="cat-pill" id="cat-reset">↺ Reset</button>
+  </div>
+
+  <div class="cat-tabs" id="cat-tabs" role="group" aria-label="Lesson chapters"></div>
+  <p class="cat-status" id="cat-status" aria-live="polite" hidden></p>
+
+  <div class="lgroup" data-chapter="genome" data-label="1 · Genome and repeat table">
     <h3>1 · Genome and repeat table</h3>
     <div class="lessongrid">
-      <a class="lessoncard" href="names.html"><span class="lhead"><span class="lnum">01</span><b>Class, family, subfamily</b></span><span class="ldesc">Three RepeatMasker labels on every row: which one to count. Mouse and human.</span></a>
-      <a class="lessoncard" href="ltr.html"><span class="lhead"><span class="lnum">02</span><b>LTR ends and -int bodies</b></span><span class="ldesc">"-int", LTR and solo LTR: one virus, several rows. Rebuilt from the real genomes.</span></a>
-      <a class="lessoncard" href="copying.html"><span class="lhead"><span class="lnum">03</span><b>How repeats copy and break</b></span><span class="ldesc">How each class makes a new copy, and what that leaves in the mouse genome: L1s without their start, whole SINEs, ERV bodies with holes, old DNA transposons.</span></a>
-      <a class="lessoncard" href="zoos.html"><span class="lhead"><span class="lnum">04</span><b>Mouse versus human repeats</b></span><span class="ldesc">Why mouse results look nothing like human ones: different families, more young copies, ERVs that still move.</span></a>
-      <a class="lessoncard" href="strains.html"><span class="lhead"><span class="lnum">05</span><b>Repeats across mouse strains</b></span><span class="ldesc">The repeat table lists C57BL/6J's copies. Other strains lack thousands and carry thousands more: how many, and what happens to their reads.</span></a>
+      <a class="lessoncard" href="names.html" data-tags="RepeatMasker class family subfamily mouse human mm10 hg38"><span class="lhead"><span class="lnum">01</span><b>Class, family, subfamily</b></span><span class="ldesc">Three RepeatMasker labels on every row: which one to count. Mouse and human.</span><span class="ltags"><span class="ltag">Mouse</span><span class="ltag">Human</span></span></a>
+      <a class="lessoncard" href="ltr.html" data-tags="LTR -int solo LTR gag pro pol env 3D virus PDB HERV-K IAP provirus"><span class="lhead"><span class="lnum">02</span><b>LTR ends and -int bodies</b></span><span class="ldesc">Provirus genes (gag, pro, pol, env), 3D virus + PDB structures, and solo LTRs rebuilt from the real genomes.</span><span class="ltags"><span class="ltag">3D</span><span class="ltag">Mouse</span><span class="ltag">Human</span></span></a>
+      <a class="lessoncard" href="copying.html" data-tags="LINE L1 SINE LTR ERV DNA transposon truncation broken copies mouse"><span class="lhead"><span class="lnum">03</span><b>How repeats copy and break</b></span><span class="ldesc">How each class makes a new copy, and what that leaves in the mouse genome: L1s without their start, whole SINEs, ERV bodies with holes, old DNA transposons.</span><span class="ltags"><span class="ltag">Mouse</span></span></a>
+      <a class="lessoncard" href="zoos.html" data-tags="mouse human comparison ERV IAP Alu B1 B2 young families"><span class="lhead"><span class="lnum">04</span><b>Mouse versus human repeats</b></span><span class="ldesc">Why mouse results look nothing like human ones: different families, more young copies, ERVs that still move.</span><span class="ltags"><span class="ltag">Mouse</span><span class="ltag">Human</span></span></a>
+      <a class="lessoncard" href="strains.html" data-tags="mouse strains C57BL/6J polymorphic insertions reference bias"><span class="lhead"><span class="lnum">05</span><b>Repeats across mouse strains</b></span><span class="ldesc">The repeat table lists C57BL/6J's copies. Other strains lack thousands and carry thousands more: how many, and what happens to their reads.</span><span class="ltags"><span class="ltag">Mouse</span></span></a>
     </div>
   </div>
 
-  <div class="lgroup">
+  <div class="lgroup" data-chapter="counting" data-label="2 · Aligning and counting RNA-seq">
     <h3>2 · Aligning and counting RNA-seq reads</h3>
     <div class="lessongrid">
-      <a class="lessoncard" href="multimap.html"><span class="lhead"><span class="lnum">06</span><b>Reads that fit many copies</b></span><span class="ldesc">Why the aligner loses reads from young repeats. Every subfamily, aligned with STAR.</span></a>
-      <a class="lessoncard" href="tools.html"><span class="lhead"><span class="lnum">07</span><b>How counting tools differ</b></span><span class="ldesc">TEtranscripts, TElocal, SQuIRE, Telescope, SalmonTE, featureCounts: seven counting rules run on the same reads.</span></a>
-      <a class="lessoncard" href="copies.html"><span class="lhead"><span class="lnum">08</span><b>One copy or all copies</b></span><span class="ldesc">"L1Md_T is up two-fold": every copy, or one? A model, every real L1Md_T copy tested for reads it can claim, and what the tools did.</span></a>
-      <a class="lessoncard" href="units.html"><span class="lhead"><span class="lnum">09</span><b>Table rows versus subfamilies</b></span><span class="ldesc">One subfamily fills thousands of rows of the repeat table. How rows group into insertions, and what changes when you test rows instead of subfamilies.</span></a>
-      <a class="lessoncard" href="passenger.html"><span class="lhead"><span class="lnum">10</span><b>Read-through or own promoter</b></span><span class="ldesc">An ERV inside a gene: did the copy make its RNA, or did the gene carry it? A model, the tests, and where every copy sits.</span></a>
+      <a class="lessoncard" href="multimap.html" data-tags="STAR aligner multi-mapping reads unique young repeats subfamily"><span class="lhead"><span class="lnum">06</span><b>Reads that fit many copies</b></span><span class="ldesc">Why the aligner loses reads from young repeats. Every subfamily, aligned with STAR.</span><span class="ltags"><span class="ltag">STAR</span><span class="ltag">Tools</span></span></a>
+      <a class="lessoncard" href="tools.html" data-tags="TEtranscripts TElocal SQuIRE Telescope SalmonTE featureCounts counting rules EM"><span class="lhead"><span class="lnum">07</span><b>How counting tools differ</b></span><span class="ldesc">TEtranscripts, TElocal, SQuIRE, Telescope, SalmonTE, featureCounts: seven counting rules run on the same reads.</span><span class="ltags"><span class="ltag">Tools</span></span></a>
+      <a class="lessoncard" href="copies.html" data-tags="L1Md_T locus subfamily fold change single copy mouse"><span class="lhead"><span class="lnum">08</span><b>One copy or all copies</b></span><span class="ldesc">"L1Md_T is up two-fold": every copy, or one? A model, every real L1Md_T copy tested for reads it can claim, and what the tools did.</span><span class="ltags"><span class="ltag">Mouse</span></span></a>
+      <a class="lessoncard" href="units.html" data-tags="RepeatMasker rows insertions subfamilies TElocal TEtranscripts"><span class="lhead"><span class="lnum">09</span><b>Table rows versus subfamilies</b></span><span class="ldesc">One subfamily fills thousands of rows of the repeat table. How rows group into insertions, and what changes when you test rows instead of subfamilies.</span><span class="ltags"><span class="ltag">Tools</span></span></a>
+      <a class="lessoncard" href="passenger.html" data-tags="read-through intron host gene promoter ERV strand antisense"><span class="lhead"><span class="lnum">10</span><b>Read-through or own promoter</b></span><span class="ldesc">An ERV inside a gene: did the copy make its RNA, or did the gene carry it? A model, the tests, and where every copy sits.</span><span class="ltags"><span class="ltag">Mouse</span><span class="ltag">Human</span></span></a>
     </div>
   </div>
 
-  <div class="lgroup">
+  <div class="lgroup" data-chapter="biology" data-label="3 · Biology and verification">
     <h3>3 · Biology and verification</h3>
     <div class="lessongrid">
-      <a class="lessoncard" href="silencing.html"><span class="lhead"><span class="lnum">11</span><b>How cells keep repeats silent</b></span><span class="ldesc">The brakes that stop mouse transposons making RNA, and which families wake when SETDB1, KAP1, DNA methylation or piRNAs are removed.</span></a>
-      <a class="lessoncard" href="antigens.html"><span class="lhead"><span class="lnum">12</span><b>Antigens and chimeric RNA</b></span><span class="ldesc">When a repeat wakes up, how intact viral reading frames yield MHC class I peptides for T cells, and how LTR promoters splice into neighbouring genes.</span></a>
-      <a class="lessoncard" href="checklist.html"><span class="lhead"><span class="lnum">13</span><b>Ten checks before reporting</b></span><span class="ldesc">Ten checks for a repeat result, each tied to its lesson. Mark them and see which sentences you have earned.</span></a>
+      <a class="lessoncard" href="silencing.html" data-tags="SETDB1 KAP1 TRIM28 DNA methylation DNMT1 piRNA H3K9me3 knockout silencing"><span class="lhead"><span class="lnum">11</span><b>How cells keep repeats silent</b></span><span class="ldesc">The brakes that stop mouse transposons making RNA, and which families wake when SETDB1, KAP1, DNA methylation or piRNAs are removed.</span><span class="ltags"><span class="ltag">Mouse</span><span class="ltag">Silencing</span></span></a>
+      <a class="lessoncard" href="antigens.html" data-tags="MHC class I T cell antigens neoantigens chimeric splicing ORF peptides immunology"><span class="lhead"><span class="lnum">12</span><b>Antigens and chimeric RNA</b></span><span class="ldesc">When a repeat wakes up, how intact viral reading frames yield MHC class I peptides for T cells, and how LTR promoters splice into neighbouring genes.</span><span class="ltags"><span class="ltag">Immunology</span></span></a>
+      <a class="lessoncard" href="checklist.html" data-tags="checklist verification reporting claims RNA-seq"><span class="lhead"><span class="lnum">13</span><b>Ten checks before reporting</b></span><span class="ldesc">Ten checks for a repeat result, each tied to its lesson. Mark them and see which sentences you have earned.</span><span class="ltags"><span class="ltag">Checklist</span></span></a>
       <div class="soon">More lessons in progress.</div>
     </div>
+  </div>
+
+  <div class="cat-empty" id="cat-empty" hidden>
+    <span>No lessons match that filter.</span>
+    <button type="button" class="cat-pill" data-cat-reset>Show Chapter 1</button>
   </div>
 </section>
 
