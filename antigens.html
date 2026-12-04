@@ -4,16 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Antigens and chimeric RNA · Repeat After Me</title>
-<meta name="description" content="When a silenced transposon wakes up, can its RNA give peptides that T cells recognise, and can its LTR switch on a neighbouring gene? Two separate mechanisms, with what Griffin et al. 2021, Karimi et al. 2011, Babaian and Mager 2016, and Jang et al. 2019 measured.">
+<meta name="description" content="When a silenced transposon wakes up, its RNA can make peptides for T cells or splice into a nearby host gene. Explore both routes and compare predicted against measured peptides.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="assets/site.css?v=87ce601e">
 <link rel="stylesheet" href="assets/names.css?v=cc5955a0">
 <link rel="stylesheet" href="assets/multimap.css?v=111c0817">
-<link rel="stylesheet" href="assets/antigens.css?v=9685570b">
-<script src="assets/antigens.js?v=3ddefa65" defer></script>
+<link rel="stylesheet" href="assets/antigens.css?v=92d4d621">
+<script src="assets/antigens.js?v=85e98584" defer></script>
 <script src="assets/lessonnav.js?v=c02d1bc3" defer></script>
+<style>
+@page { margin: 18mm 16mm 20mm; @bottom-center { content: counter(page) " of " counter(pages); font: 10pt system-ui, sans-serif; color: #555; } }
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -30,14 +33,52 @@
 </nav>
 
 <header class="lesson">
-  <div class="eyebrow">Lesson · Interpretation</div>
+  <div class="eyebrow">Lesson 12 · Interpretation</div>
   <h1>Antigens and chimeric RNA</h1>
-  <p class="lede">When a transposon copy wakes up, what can its RNA actually do? Two distinct things. If the copy still holds an intact viral <b>open reading frame</b> (an uninterrupted protein-coding stretch), the cell can translate it and display short pieces — <b>antigens</b> — on surface <b>MHC class I</b> molecules for T cells to spot. Separately, a woken <b>LTR</b> (long terminal repeat) can act as a stray promoter that splices into a nearby host gene, making <b>chimeric RNA</b> that switches that gene on.</p>
+  <p class="lede">A woken transposable element (TE) can affect a cell through two separate routes. First, if the copy keeps an intact viral open reading frame (ORF, an unbroken protein-coding stretch), ribosomes can translate it into viral protein. Cells chop those proteins into short peptides (antigens) and display them on surface major histocompatibility complex (MHC) class I molecules for T cells to recognise. Second, a woken long terminal repeat (LTR) can act as a stray promoter. It splices into a nearby host gene to make chimeric RNA that switches that gene on.</p>
+  <details class="defbox">
+    <summary>Terms defined in this lesson (8)</summary>
+    <dl>
+      <dt>Open reading frame (ORF)</dt>
+      <dd>An unbroken stretch of coding sequence that ribosomes can translate into protein without hitting an early stop signal.</dd>
+      <dt>Antigen and epitope</dt>
+      <dd>An antigen is any protein fragment the immune system can detect; an epitope is the exact short peptide bound by an immune receptor.</dd>
+      <dt>MHC class I (MHC-I)</dt>
+      <dd>Major histocompatibility complex class I proteins on the cell surface that present short internal peptides (8 to 9 amino acids) to CD8+ T cells.</dd>
+      <dt>Immunopeptidomics</dt>
+      <dd>Mass spectrometry of peptides stripped directly off surface MHC molecules to verify what a cell truly presents.</dd>
+      <dt>Chimeric RNA and onco-exaptation</dt>
+      <dd>Chimeric RNA starts inside a repeat promoter and splices into a host gene's exons; when that switches on a cancer gene, it is called onco-exaptation.</dd>
+      <dt>Split reads and discordant read pairs</dt>
+      <dd>Paired-end RNA-seq evidence for chimeric splicing: a split read crosses the repeat-to-exon splice junction, while a discordant pair lands one mate in the repeat and one in the host exon.</dd>
+      <dt>Viral mimicry and interferon (IFN)</dt>
+      <dd>An antiviral cell alarm triggered when double-stranded repeat RNA mimics a viral infection and turns on interferon signalling.</dd>
+      <dt>Mass spectrometry</dt>
+      <dd>An analytical method that weighs fragmented peptide ions to identify exact amino-acid sequences present in a sample.</dd>
+    </dl>
+  </details>
 </header>
+
+<aside class="lnav" id="toc" aria-label="Lesson menu">
+  <button type="button" id="tochide" class="toc-btn" aria-controls="toc" aria-label="Hide contents" title="Hide contents"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2.5" y="4" width="15" height="12" rx="3"/><path d="M7 7.5v5" stroke-linecap="round"/></svg></button>
+  <details>
+    <summary>Contents</summary>
+    <div class="lnav-body">
+      <p class="lnav-h">On this page</p>
+      <ol class="lnav-secs">
+        <li><a href="#routes">Two ways a woken repeat acts</a></li>
+        <li><a href="#griffin">Predicted versus measured peptides</a></li>
+        <li><a href="#find">Finding them in your data</a></li>
+      </ol>
+      <p class="lnav-h">Lessons</p>
+      <ol class="lnav-lessons"></ol>
+    </div>
+  </details>
+</aside>
 
 <section id="routes">
   <h2>Two ways a woken repeat acts</h2>
-  <p>Papers often mention immune targets and neighbouring genes in the same breath, so it helps to keep the two routes apart. In mouse <i>Setdb1</i>-knockout tumours (Griffin et al. 2021), the measured T-cell targets came from the ERVs' own viral reading frames (<i>gag</i>, <i>pol</i>, <i>env</i>), not from chimeric transcripts. Switch routes and step through each chain.</p>
+  <p>Papers often discuss immune targets and activated host genes together, so keep these two routes distinct. In mouse <i>Setdb1</i>-knockout tumours (Griffin et al. 2021), measured T-cell targets came from the endogenous retroviruses' (ERVs') own viral genes (<i>gag</i>, <i>pol</i>, and <i>env</i>), not from chimeric transcripts. Switch routes below and step through each mechanism.</p>
 
   <div class="rctl">
     <div class="seg" role="group" aria-label="Mechanism route">
@@ -56,6 +97,7 @@
       <div class="stepnav">
         <button type="button" class="lesson-btn" id="stepPrev">← Back</button>
         <button type="button" class="lesson-btn" id="stepNext">Next →</button>
+        <button type="button" class="reset" id="reset-route" title="Return to route 1, step 1">↺ Reset view</button>
       </div>
     </div>
   </div>
@@ -69,19 +111,22 @@
 
 <section id="griffin">
   <h2>Predicted versus measured peptides</h2>
-  <p>Seeing ERV RNA rise in RNA-seq is the start of the funnel, not the end. In mouse B16 melanoma and Lewis lung carcinoma (LLC) lacking <i>Setdb1</i>, Griffin et al. (2021) measured each step from woken RNA insertions down to peptides eluted directly off surface MHC class I (<b>immunopeptidomics</b>) and matching T cells. Tap any bar to read what that assay showed.</p>
+  <p>Seeing ERV RNA rise in RNA-seq starts the funnel, not the proof. In mouse B16 melanoma and Lewis lung carcinoma (LLC) lacking <i>Setdb1</i>, Griffin et al. (2021) tracked every stage down to surface peptides and reactive T cells. They eluted real peptides off surface MHC class I (immunopeptidomics) and sequenced matching T-cell receptors. Tap any bar below to inspect what each assay showed.</p>
 
-  <div class="seg" role="group" aria-label="Mouse tumour model">
-    <span class="lab">Model</span>
-    <button type="button" data-line-btn="both" aria-pressed="true">Both models</button>
-    <button type="button" data-line-btn="b16" aria-pressed="false">B16 melanoma</button>
-    <button type="button" data-line-btn="llc" aria-pressed="false">LLC lung carcinoma</button>
+  <div class="controls">
+    <div class="seg" role="group" aria-label="Mouse tumour model">
+      <span class="lab">Model</span>
+      <button type="button" data-line-btn="both" aria-pressed="true">Both models</button>
+      <button type="button" data-line-btn="b16" aria-pressed="false">B16 melanoma</button>
+      <button type="button" data-line-btn="llc" aria-pressed="false">LLC lung carcinoma</button>
+    </div>
+    <button type="button" class="reset" id="reset-funnel" title="Return to both models and MHC-I stage">↺ Reset view</button>
   </div>
 
   <figure class="ice">
     <div class="icebox"><svg id="pepsvg" role="img" aria-label="Horizontal bar chart comparing five stages in Griffin et al. 2021: 685 and 434 activated insertions, 240 and 123 with intact reading frames, 416 predicted MHC-I epitopes, 20 measured TE proteome peptides in B16, and 5 of the top 10 induced MHC-I peptides in LLC."></svg></div>
     <div class="pepread" id="pepread" aria-live="polite"></div>
-    <ul class="pbadges" aria-label="Known MuLV MHC class I peptides reported in Griffin et al. 2021">
+    <ul class="pbadges" aria-label="Known murine leukemia virus MHC class I peptides reported in Griffin et al. 2021">
       <li class="mhc">H2-Kb · KSPWFTTL (p15E, measured on MHC-I)</li>
       <li class="mhc">H2-Kb · ATQQFQQL (measured on MHC-I)</li>
       <li>H2-Db · LGGVNPVAL (predicted known epitope)</li>
@@ -89,29 +134,32 @@
   </figure>
 
   <ul class="fixlist">
-    <li>Not every immune effect goes through double-stranded RNA mimicry: in <i>Setdb1</i>-knockout B16 and LLC cells, "bi-directional transcription at induced TEs was rare and did not provoke viral mimicry or IFN signatures" (Griffin et al. 2021).</li>
-    <li>Chimeric transcripts can in principle also encode abnormal junctions: Lanciano and Cristofari (2020, p. 732) note that transcriptome assembly can spot chimeric RNAs "leading to the expression of oncogenes or cancer-specific antigens", though the oncogene examples (such as <i>THE1B–CSF1R</i> in Hodgkin lymphoma and <i>AluJb–LIN28B</i>) alter the 5′ untranslated region while keeping the host protein sequence intact (Babaian and Mager 2016; Jang et al. 2019).</li>
+    <li>Not every immune response acts through double-stranded RNA viral mimicry or interferon (IFN) signalling. In <i>Setdb1</i>-knockout B16 and LLC cells, "bi-directional transcription at induced TEs was rare and did not provoke viral mimicry or IFN signatures" (Griffin et al. 2021).</li>
+    <li>Chimeric transcripts can also matter in cancer. Lanciano and Cristofari (2020, p. 732) note that transcriptome assembly can find chimeric RNAs "leading to the expression of oncogenes or cancer-specific antigens". Still, classic oncogene cases such as <i>THE1B–CSF1R</i> in Hodgkin lymphoma and <i>AluJb–LIN28B</i> alter only the 5′ untranslated region (UTR). They leave the host protein sequence unchanged (Babaian and Mager 2016; Jang et al. 2019).</li>
   </ul>
 </section>
 
 <section id="find">
   <h2>Finding them in your data</h2>
   <ol class="fixlist">
-    <li><b>Count per insertion, not per subfamily.</b> Subfamily totals pool intact and broken copies (<a href="copies.html">One copy or all copies</a>; <a href="tools.html">How counting tools differ</a>). You need the genomic coordinates of each woken insertion to inspect its sequence and its neighbours.</li>
-    <li><b>Check whether the woken copy keeps an open reading frame.</b> Most copies in the mouse genome are truncated or mutated (<a href="copying.html">How repeats copy and break</a>). Before predicting peptides, translate the specific woken locus to check whether <i>gag</i>, <i>pol</i> or <i>env</i> is intact — in Griffin et al., only 28% to 35% of activated insertions had intact ORFs.</li>
-    <li><b>Use paired-end or long reads to call chimeric splicing.</b> A chimeric transcript joins a repeat to a host exon across a splice junction, which is different from a host gene passively reading through an intronic repeat (<a href="passenger.html">Read-through or own promoter</a>). Tools such as CLIFinder and LIONS combine <b>split reads</b> (one read spanning the repeat-to-exon junction) and <b>discordant read pairs</b> (one mate in the repeat, the other in the exon) in paired-end RNA-seq; single-end fusion callers carry higher false-positive rates (Lanciano and Cristofari 2020, p. 732).</li>
-    <li><b>Keep MHC-binding predictions separate from proven surface presentation.</b> Scoring translated repeat peptides against MHC alleles predicts candidates (416 in Griffin et al.), not which peptides survive processing and reach the cell surface. Proving presentation takes mass spectrometry of peptides eluted from MHC class I, and proving immunogenicity takes T-cell recognition assays.</li>
+    <li>Count per insertion rather than per subfamily. Subfamily totals pool intact and broken copies together (<a href="copies.html">One copy or all copies</a>; <a href="tools.html">How counting tools differ</a>). You need exact genomic coordinates for each woken copy so you can inspect its coding frame and neighbouring genes.</li>
+    <li>Check whether the woken copy still holds an intact ORF. Most copies in the mouse genome carry truncations or mutations (<a href="copying.html">How repeats copy and break</a>). Translate the exact woken locus to test whether <i>gag</i>, <i>pol</i>, or <i>env</i> stays unbroken. In Griffin et al. (2021), only 28% to 35% of activated insertions kept intact ORFs.</li>
+    <li>Use paired-end or long reads to call chimeric splicing. A chimeric transcript splices a repeat cleanly into a host exon, unlike passive read-through inside an intron (<a href="passenger.html">Read-through or own promoter</a>). Tools such as CLIFinder and LIONS search paired-end RNA-seq for two signals. They combine split reads (one read crossing the repeat-to-exon junction) with discordant read pairs (one mate in the repeat, the other in the exon). Single-end fusion callers carry higher false-positive rates (Lanciano and Cristofari 2020, p. 732).</li>
+    <li>Keep MHC-binding predictions separate from proven surface presentation. Scoring translated repeat peptides against mouse or human MHC alleles generates candidates (416 in Griffin et al.), not proof that peptides reach the cell surface. Proving presentation requires mass spectrometry of peptides eluted off MHC class I, and proving immune recognition requires T-cell assays.</li>
   </ol>
 </section>
 
 <footer>
-  <div class="sources" id="sources">
-    <div>Griffin GK, Wu J, Iracheta-Vellve A, et al. (2021) Epigenetic silencing by SETDB1 suppresses tumour intrinsic immunogenicity. Nature 595:309–314. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9166167/">PMC9166167</a>.</div>
-    <div>Babaian A, Mager DL (2016) Endogenous retroviral promoter exaptation in human cancer. Mobile DNA 7:24. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5134097/">PMC5134097</a>.</div>
-    <div>Jang HS, Shah NM, Du AY, et al. (2019) Transposable elements drive widespread expression of oncogenes in human cancers. Nature Genetics 51:611–617. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6443099/">PMC6443099</a>.</div>
-    <div>Karimi MM, Goyal P, Maksakova IA, et al. (2011) DNA methylation and SETDB1/H3K9me3 regulate predominantly distinct sets of genes, retroelements, and chimeric transcripts in mESCs. Cell Stem Cell 8:676–687. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3857791/">PMC3857791</a>.</div>
-    <div>Lanciano S, Cristofari G (2020) Measuring and interpreting transposable element expression. Nature Reviews Genetics 21:721–736. <a href="https://www.hal.inserm.fr/inserm-03261002">HAL inserm-03261002</a> (page numbers from the author manuscript, p. 732).</div>
-  </div>
+  <details class="refs" id="refs">
+    <summary><span class="show">Show data sources and references</span><span class="hide">Hide data sources and references</span></summary>
+    <div class="sources" id="sources">
+      <div>Griffin GK, Wu J, Iracheta-Vellve A, et al. (2021) Epigenetic silencing by SETDB1 suppresses tumour intrinsic immunogenicity. Nature 595:309–314. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9166167/">PMC9166167</a>.</div>
+      <div>Babaian A, Mager DL (2016) Endogenous retroviral promoter exaptation in human cancer. Mobile DNA 7:24. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5134097/">PMC5134097</a>.</div>
+      <div>Jang HS, Shah NM, Du AY, et al. (2019) Transposable elements drive widespread expression of oncogenes in human cancers. Nature Genetics 51:611–617. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6443099/">PMC6443099</a>.</div>
+      <div>Karimi MM, Goyal P, Maksakova IA, et al. (2011) DNA methylation and SETDB1/H3K9me3 regulate predominantly distinct sets of genes, retroelements, and chimeric transcripts in mESCs. Cell Stem Cell 8:676–687. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3857791/">PMC3857791</a>.</div>
+      <div>Lanciano S, Cristofari G (2020) Measuring and interpreting transposable element expression. Nature Reviews Genetics 21:721–736. <a href="https://www.hal.inserm.fr/inserm-03261002">HAL inserm-03261002</a> (page numbers from the author manuscript, p. 732).</div>
+    </div>
+  </details>
   <div>Made by Samuel Ahuno. Colours: Okabe-Ito palette, colour-blind safe.</div>
 </footer>
 

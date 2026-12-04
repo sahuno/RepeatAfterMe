@@ -92,6 +92,8 @@
   EX.forEach(function (e) { var o = document.createElement('option'); o.value = e.id; o.textContent = e.label; sel.appendChild(o); });
   sel.value = S.ex;
   sel.addEventListener('change', function () { S.ex = sel.value; draw(); });
+  var rex = $('reset-ex');
+  if (rex) rex.addEventListener('click', function () { S.ex = 'setdb1-es'; sel.value = S.ex; draw(); });
   var rt; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(draw, 120); });
   window.Silencing = { state: S, readout: readout, experiments: EX.map(function (e) { return e.id; }),
     set: function (o) { Object.keys(o).forEach(function (k) { S[k] = o[k]; }); sel.value = S.ex; draw(); return readout(); } };

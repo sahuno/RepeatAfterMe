@@ -4,16 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ten checks before reporting · Repeat After Me</title>
-<meta name="description" content="Ten checks for a repeat result before it goes to lab meeting, each tied to the lesson that explains it. Mark each check and see which sentences about the result you have earned.">
+<meta name="description" content="Ten checks for a repeat RNA-seq result before lab meeting, each tied to the lesson that explains it. Mark each check to see which claims your evidence earns.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="assets/site.css?v=87ce601e">
 <link rel="stylesheet" href="assets/names.css?v=cc5955a0">
 <link rel="stylesheet" href="assets/multimap.css?v=111c0817">
-<link rel="stylesheet" href="assets/checklist.css?v=03a842c7">
+<link rel="stylesheet" href="assets/checklist.css?v=352307ab">
 <script src="assets/checklist.js?v=c6158c9e" defer></script>
 <script src="assets/lessonnav.js?v=c02d1bc3" defer></script>
+<style>
+@page { margin: 18mm 16mm 20mm; @bottom-center { content: counter(page) " of " counter(pages); font: 10pt system-ui, sans-serif; color: #555; } }
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -30,14 +33,50 @@
 </nav>
 
 <header class="lesson">
-  <div class="eyebrow">Lesson · Interpreting</div>
+  <div class="eyebrow">Lesson 13 · Interpreting</div>
   <h1>Ten checks before reporting</h1>
-  <p class="lede">Each check earns one sentence you can say about a repeat result. Take "L1Md_T is up two-fold" through the ten checks below, mark each one as passing or failing, and the panel at the end lists what you can and cannot say at lab meeting.</p>
+  <p class="lede">Every claim about a repeat RNA-seq result needs matching evidence. Walk an example finding ("L1Md_T is up two-fold") through the ten checks below and mark each one as passing or failing. The summary panel then shows which sentences you have earned for lab meeting and which ones remain unsupported.</p>
+  <details class="defbox">
+    <summary>Terms defined in this lesson (7)</summary>
+    <dl>
+      <dt>Subfamily, family, and class</dt>
+      <dd>Three RepeatMasker grouping levels: a subfamily is one exact repeat name (L1Md_T), a family groups close relatives (L1), and a class groups broader mechanisms (LINE).</dd>
+      <dt>Multi-mapping read</dt>
+      <dd>A sequencing read whose sequence matches two or more genomic repeat copies equally well.</dd>
+      <dt>Expectation-maximization (EM)</dt>
+      <dd>A statistical counting rule that iteratively shares multi-mapping reads across candidate copies based on each copy's support.</dd>
+      <dt>Stranded library</dt>
+      <dd>An RNA-seq library that records which DNA strand each read came from, separating host-gene read-through from a repeat's own transcript.</dd>
+      <dt>Polymorphic transposable element (TE)</dt>
+      <dd>A repeat insertion present in some mouse strains or individuals and missing from the reference genome.</dd>
+      <dt>Intergenic-to-intragenic ratio</dt>
+      <dd>The share of reads landing between genes versus inside genes, used to spot genomic DNA contamination across samples.</dd>
+      <dt>RT-qPCR and no-RT control</dt>
+      <dd>Reverse-transcription quantitative polymerase chain reaction (RT-qPCR) measures RNA after copying it to DNA; a no-RT control leaves out reverse transcriptase to expose leftover genomic DNA.</dd>
+    </dl>
+  </details>
 </header>
+
+<aside class="lnav" id="toc" aria-label="Lesson menu">
+  <button type="button" id="tochide" class="toc-btn" aria-controls="toc" aria-label="Hide contents" title="Hide contents"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2.5" y="4" width="15" height="12" rx="3"/><path d="M7 7.5v5" stroke-linecap="round"/></svg></button>
+  <details>
+    <summary>Contents</summary>
+    <div class="lnav-body">
+      <p class="lnav-h">On this page</p>
+      <ol class="lnav-secs">
+        <li><a href="#checks">Ten checks</a></li>
+        <li><a href="#say">What you can say</a></li>
+        <li><a href="#limits">Why no single check settles a result</a></li>
+      </ol>
+      <p class="lnav-h">Lessons</p>
+      <ol class="lnav-lessons"></ol>
+    </div>
+  </details>
+</aside>
 
 <section id="checks">
   <h2>Ten checks</h2>
-  <p>The checks follow the order an analysis meets them, and each points to the lesson that explains it. Marking a check shows what a passing or failing result looks like. The drawings are made up, except checks 2 and 7, which use the real L1Md_T numbers from earlier lessons. Your marks are kept in the page address, so you can bookmark a half-done checklist or send it to someone.</p>
+  <p>These ten checks follow the order you meet them during an analysis, and each links back to its lesson. Marking a check switches its diagram between a passing and a failing example. Diagrams are illustrative except checks 2 and 7, which use real mouse L1Md_T numbers from earlier lessons. The page address stores your marks so you can bookmark or share a checklist in progress.</p>
   <div class="cks">
   <article class="ck" data-k="0">
     <h3><span class="cn">1</span>Label</h3>
@@ -49,7 +88,7 @@
       <button type="button" data-m="f">Fails</button>
     </div>
     <div class="cfig" aria-live="polite"></div>
-    <p class="how">Name the level you counted: subfamily (L1Md_T), family (L1) or class (LINE). For an ERV, say whether you counted the -int rows, the LTR rows or both; LTR rows include solo LTRs, ends left behind when the body was cut out. Compare only like labels: the mm10 table has L1Md_T and, as separate rows, L1MdTf_I, L1MdTf_II and L1MdTf_III.</p>
+    <p class="how">State the grouping level you counted: subfamily (L1Md_T), family (L1), or class, such as long interspersed nuclear element (LINE). For an endogenous retrovirus (ERV), state whether you counted internal (-int) rows, long terminal repeat (LTR) rows, or both. LTR rows include solo LTRs left behind after cells lost the internal body. Compare only matching labels. The mouse mm10 table holds L1Md_T alongside separate rows for L1MdTf_I, L1MdTf_II, and L1MdTf_III.</p>
     <p class="from">From: <a href="names.html">Class, family, subfamily</a>, <a href="ltr.html">LTR ends and -int bodies</a>, <a href="zoos.html">Mouse versus human repeats</a>, <a href="copies.html">One copy or all copies</a>. <span class="cmark" data-k="0"></span></p>
   </article>
   <article class="ck" data-k="1">
@@ -62,7 +101,7 @@
       <button type="button" data-m="f">Fails</button>
     </div>
     <div class="cfig" aria-live="polite"></div>
-    <p class="how">Look at your aligner's totals for reads that fit several places and reads that never aligned. For young subfamilies, a count of unique reads alone “tends to greatly underestimate or even eliminate the signal” (Lanciano and Cristofari, p. 729). The figure is real: L1Md_T's 2,000 simulated reads from Reads that fit many copies.</p>
+    <p class="how">Check your aligner's totals for multi-mapping reads and unaligned reads. For young subfamilies, counting unique reads alone "tends to greatly underestimate or even eliminate the signal" (Lanciano and Cristofari, p. 729). This figure shows real numbers from 2,000 simulated L1Md_T reads in Reads that fit many copies.</p>
     <p class="from">From: <a href="multimap.html">Reads that fit many copies</a>. <span class="cmark" data-k="1"></span></p>
   </article>
   <article class="ck" data-k="2">
@@ -75,7 +114,7 @@
       <button type="button" data-m="f">Fails</button>
     </div>
     <div class="cfig" aria-live="polite"></div>
-    <p class="how">Count once with unique reads only and once with an EM rule that shares out the reads fitting several places (TEcount's multi mode, or featureCounts -M --fraction). On simulated reads, subfamily totals survived most counting choices, so a rise that shows under one rule only needs an explanation.</p>
+    <p class="how">Count once using unique reads only. Then count again using an expectation-maximization (EM) rule that shares multi-mapping reads (TEcount multi mode or featureCounts -M --fraction). On simulated reads, subfamily totals survived most counting rules. A rise appearing under only one rule needs an explanation.</p>
     <p class="from">From: <a href="tools.html">How counting tools differ</a>. <span class="cmark" data-k="2"></span></p>
   </article>
   <article class="ck" data-k="3">
@@ -88,7 +127,7 @@
       <button type="button" data-m="f">Fails</button>
     </div>
     <div class="cfig" aria-live="polite"></div>
-    <p class="how">This needs a stranded library. Reads a copy made run its way and start and stop with it; reads a gene carried run the gene's way at the same depth through the copy and the intron around it. The test works best on copies pointing against their gene.</p>
+    <p class="how">This check requires a stranded library. Reads from a copy's own promoter run on its strand and stop cleanly at its edges. Reads carried by a host gene run on the gene's strand at flat depth through the copy and surrounding intron. This test works cleanest on copies pointing opposite their host gene.</p>
     <p class="from">From: <a href="passenger.html">Read-through or own promoter</a>. <span class="cmark" data-k="3"></span></p>
   </article>
   <article class="ck" data-k="4">
@@ -101,7 +140,7 @@
       <button type="button" data-m="f">Fails</button>
     </div>
     <div class="cfig" aria-live="polite"></div>
-    <p class="how">An L1's promoter is in its 5′ untranslated region (Lanciano and Cristofari, p. 724), and only 2,526 of the 23,639 L1Md_T rows keep their 5′ end. Look at coverage, or better at mapped transcription start sites, around the 5′ end of the copies that carry the change.</p>
+    <p class="how">An L1 copy keeps its promoter inside its 5′ untranslated region (Lanciano and Cristofari, p. 724). Only 2,526 of 23,639 mouse L1Md_T rows still carry that 5′ end. Inspect read coverage, or mapped transcription start sites, right across the 5′ edge of the copies driving your change.</p>
     <p class="from">From: <a href="passenger.html">Read-through or own promoter</a>, <a href="copies.html">One copy or all copies</a>. <span class="cmark" data-k="4"></span></p>
   </article>
   <article class="ck" data-k="5">
@@ -114,7 +153,7 @@
       <button type="button" data-m="f">Fails</button>
     </div>
     <div class="cfig" aria-live="polite"></div>
-    <p class="how">Split the subfamily's reads by where the copies sit and compare. 18,051 of the 23,639 L1Md_T rows lie outside protein-coding genes; a rise carried by host genes shows only in the copies inside them.</p>
+    <p class="how">Split subfamily counts by genomic position and compare intergenic copies against intronic ones. Out of 23,639 mouse L1Md_T rows, 18,051 sit outside protein-coding genes. A rise driven by host-gene read-through appears only in copies inside genes.</p>
     <p class="from">From: <a href="passenger.html">Read-through or own promoter</a>. <span class="cmark" data-k="5"></span></p>
   </article>
   <article class="ck" data-k="6">
@@ -127,8 +166,8 @@
       <button type="button" data-m="f">Fails</button>
     </div>
     <div class="cfig" aria-live="polite"></div>
-    <p class="how">Use a copy-level tool, then check each copy it names: the share of the copy's reads that fit it alone, and whether the copy is in your mice at all. L1Md_T copies with the 5′ end have a median of 5.6%. Copies differ between strains: “it is critical not to dismiss polymorphic TEs when one is analysing TE expression” (Lanciano and Cristofari, p. 724).</p>
-    <p class="from">From: <a href="copies.html">One copy or all copies</a>, <a href="tools.html">How counting tools differ</a>, <a href="zoos.html">Mouse versus human repeats</a>. <span class="cmark" data-k="6"></span></p>
+    <p class="how">Run a copy-level counter, then verify each named copy's unique-read share and confirm your mouse strain carries that copy. Mouse L1Md_T copies keeping the 5′ end map a median of only 5.6% of reads uniquely. Because transposable element (TE) copies vary across strains, Lanciano and Cristofari (p. 724) warn that "it is critical not to dismiss polymorphic TEs when one is analysing TE expression".</p>
+    <p class="from">From: <a href="copies.html">One copy or all copies</a>, <a href="tools.html">How counting tools differ</a>, <a href="strains.html">Repeats across mouse strains</a>. <span class="cmark" data-k="6"></span></p>
   </article>
   <article class="ck" data-k="7">
     <h3><span class="cn">8</span>A look in the genome browser</h3>
@@ -140,7 +179,7 @@
       <button type="button" data-m="f">Fails</button>
     </div>
     <div class="cfig" aria-live="polite"></div>
-    <p class="how">Open the copies that carry most of the change, with the gene and RepeatMasker tracks on. Look for reads running in from a gene or a neighbour, piles at one edge, and copies too short to stand alone. For human L1, Deininger et al. found that unstranded or whole-cell data “would require extensive manual curation looking at the pattern of expression around each L1 locus”.</p>
+    <p class="how">Open the top-changing copies in a genome browser with gene and RepeatMasker tracks visible. Watch for reads spilling in from an adjacent gene, piles at one edge, or tiny fragments. For human L1, Deininger et al. (2017) found that unstranded or whole-cell data "would require extensive manual curation looking at the pattern of expression around each L1 locus".</p>
     <p class="from">From: <a href="passenger.html">Read-through or own promoter</a>, <a href="copies.html">One copy or all copies</a>. <span class="cmark" data-k="7"></span></p>
   </article>
   <article class="ck" data-k="8">
@@ -153,7 +192,7 @@
       <button type="button" data-m="f">Fails</button>
     </div>
     <div class="cfig" aria-live="polite"></div>
-    <p class="how">Plot the subfamily for each sample, not only the mean. Genomic DNA matters more for repeats than for genes: “A small amount of contaminating DNA, which would not greatly affect the measurement of gene expression, could significantly influence TE expression results owing to the high TE copy number”, and it “can vary considerably from sample to sample”. Lanciano and Cristofari suggest “checking the consistency of intron–exon or intergenic–intragenic signal ratios” to find poor samples (p. 726).</p>
+    <p class="how">Plot each sample individually rather than showing only group means. Leftover genomic DNA skews repeats far more than single-copy genes. Lanciano and Cristofari (p. 726) warn: "A small amount of contaminating DNA, which would not greatly affect the measurement of gene expression, could significantly influence TE expression results owing to the high TE copy number", adding that it "can vary considerably from sample to sample". They recommend "checking the consistency of intron–exon or intergenic–intragenic signal ratios" to flag poor samples.</p>
     <p class="from">No lesson yet; source: Lanciano and Cristofari, p. 726. <span class="cmark" data-k="8"></span></p>
   </article>
   <article class="ck" data-k="9">
@@ -166,7 +205,7 @@
       <button type="button" data-m="f">Fails</button>
     </div>
     <div class="cfig" aria-live="polite"></div>
-    <p class="how">Start-site mapping or active chromatin marks at the copies, nascent RNA, or long reads, which “could provide locus-specific expression levels” (Lanciano and Cristofari, p. 733). RT-qPCR has limits for repeats: on total RNA it mixes a copy's own RNA with genes' RNA, “it is often difficult to design probes and primers that are truly specific for a given TE family”, and it needs no-RT controls to rule out DNA (p. 726).</p>
+    <p class="how">Confirm key findings with start-site mapping, active chromatin marks, or nascent RNA. Long reads also help, because they "could provide locus-specific expression levels" (Lanciano and Cristofari, p. 733). Reverse-transcription quantitative polymerase chain reaction (RT-qPCR) carries limits for repeats. On total RNA, it mixes autonomous repeat transcripts with host-gene RNA. Moreover, "it is often difficult to design probes and primers that are truly specific for a given TE family" (p. 726). Every assay also needs no-reverse-transcriptase (no-RT) controls to rule out DNA.</p>
     <p class="from">From: <a href="passenger.html">Read-through or own promoter</a>. No lesson yet on long reads or RT-qPCR; source: Lanciano and Cristofari, pp. 726 and 733. <span class="cmark" data-k="9"></span></p>
   </article>
   </div>
@@ -182,15 +221,22 @@
     <span class="copied" id="copied" aria-live="polite"></span>
   </div>
   <pre class="saytext" id="saytext" hidden></pre>
-  <p>No single check settles a result, and neither does any one method: “none of the tools or approaches described here can bring a comprehensive solution on its own” (Lanciano and Cristofari, p. 733). A sentence you have not earned can still go on a slide as a question.</p>
+</section>
+
+<section id="limits">
+  <h2>Why no single check settles a result</h2>
+  <p>No single check settles a repeat finding, and no single assay solves every ambiguity. Lanciano and Cristofari (2020, p. 733) conclude that "none of the tools or approaches described here can bring a comprehensive solution on its own". Any sentence you have not earned yet still belongs on a lab-meeting slide, framed clearly as an open question and next check.</p>
 </section>
 
 <footer>
-  <div class="sources" id="sources">
-    <div>Lanciano S, Cristofari G (2020) Measuring and interpreting transposable element expression. Nat Rev Genet 21:721–736. <a href="https://doi.org/10.1038/s41576-020-0251-y">doi:10.1038/s41576-020-0251-y</a>; open author manuscript at <a href="https://inserm.hal.science/inserm-03261002">HAL inserm-03261002</a>. Page numbers are the journal's.</div>
-    <div>Deininger P, Morales ME, White TB, Baddoo M, Hedges DJ, Servant G, Srivastav S, Smither ME, Concha M, DeHaro DL, Flemington EK, Belancio VP (2017) A comprehensive approach to expression of L1 loci. Nucleic Acids Res 45:e31. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5389711/">PMC5389711</a>.</div>
-    <div>Real numbers: L1Md_T's simulated reads from <a href="multimap.html">Reads that fit many copies</a> (check 2), the L1Md_T rows and copies of <a href="copies.html">One copy or all copies</a> (checks 5, 6 and 7). The checklist is written for this page: <a href="assets/checklist.js?v=c6158c9e">checklist.js</a>.</div>
-  </div>
+  <details class="refs" id="refs">
+    <summary><span class="show">Show data sources and references</span><span class="hide">Hide data sources and references</span></summary>
+    <div class="sources" id="sources">
+      <div>Lanciano S, Cristofari G (2020) Measuring and interpreting transposable element expression. Nat Rev Genet 21:721–736. <a href="https://doi.org/10.1038/s41576-020-0251-y">doi:10.1038/s41576-020-0251-y</a>; open author manuscript at <a href="https://inserm.hal.science/inserm-03261002">HAL inserm-03261002</a>. Page numbers are the journal's.</div>
+      <div>Deininger P, Morales ME, White TB, Baddoo M, Hedges DJ, Servant G, Srivastav S, Smither ME, Concha M, DeHaro DL, Flemington EK, Belancio VP (2017) A comprehensive approach to expression of L1 loci. Nucleic Acids Res 45:e31. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5389711/">PMC5389711</a>.</div>
+      <div>Real numbers: L1Md_T's simulated reads from <a href="multimap.html">Reads that fit many copies</a> (check 2), the L1Md_T rows and copies of <a href="copies.html">One copy or all copies</a> (checks 5, 6 and 7). The checklist is written for this page: <a href="assets/checklist.js?v=c6158c9e">checklist.js</a>.</div>
+    </div>
+  </details>
   <div>Made by Samuel Ahuno. Colours: Okabe-Ito palette, colour-blind safe.</div>
 </footer>
 

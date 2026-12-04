@@ -29,7 +29,7 @@ svg#routesvg rect.mhc { fill: var(--surface); stroke: var(--ink); stroke-width: 
 svg#routesvg rect.peptag { fill: var(--LTR); }
 svg#routesvg circle.tcell { fill: var(--pep); fill-opacity: 0.16; stroke: var(--pep); stroke-width: 2; }
 
-.routeread { background: var(--surface); border: 1px solid var(--rule); border-left: 4px solid var(--LTR); border-radius: 6px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; max-width: 70ch; }
+.routeread { background: var(--surface); border: 1px solid var(--rule); border-left: 4px solid var(--LTR); border-radius: 6px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
 .routeread[data-route="chimeric"] { border-left-color: var(--pep); }
 .routeread .stitle { font-family: var(--display); font-weight: 700; font-size: 1rem; color: var(--ink); }
 .routeread .sbody { font-size: 0.95rem; color: var(--ink); }
@@ -46,7 +46,7 @@ svg#pepsvg rect.bar.llc { fill: var(--pep); }
 svg#pepsvg rect.bar.both { fill: var(--woke); }
 svg#pepsvg text.val { font-weight: 600; fill: var(--ink); }
 
-.pepread { background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; max-width: 70ch; }
+.pepread { background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
 .pepread .ptitle { font-family: var(--display); font-weight: 700; font-size: 0.96rem; }
 .pepread .pquote { font-size: 0.9rem; color: var(--ink-2); }
 ul.pbadges { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }

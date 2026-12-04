@@ -4,16 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>How cells keep repeats silent · Repeat After Me</title>
-<meta name="description" content="In mouse cells, what stops transposon copies from being read into RNA, and which families switch on when SETDB1, KAP1, DNA methylation or the piRNA pathway is removed.">
+<meta name="description" content="In mouse cells, how multiple epigenetic brakes stop transposon copies from making RNA, and which repeat families wake when SETDB1, KAP1, DNA methylation, or the piRNA pathway is removed.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="assets/site.css?v=87ce601e">
 <link rel="stylesheet" href="assets/names.css?v=cc5955a0">
 <link rel="stylesheet" href="assets/multimap.css?v=111c0817">
-<link rel="stylesheet" href="assets/silencing.css?v=af4600ac">
-<script src="assets/silencing.js?v=ff0cf473" defer></script>
+<link rel="stylesheet" href="assets/silencing.css?v=9b8d3ec5">
+<script src="assets/silencing.js?v=a9776bbe" defer></script>
 <script src="assets/lessonnav.js?v=c02d1bc3" defer></script>
+<style>
+@page { margin: 18mm 16mm 20mm; @bottom-center { content: counter(page) " of " counter(pages); font: 10pt system-ui, sans-serif; color: #555; } }
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -30,74 +33,119 @@
 </nav>
 
 <header class="lesson">
-  <div class="eyebrow">Lesson · Interpretation</div>
+  <div class="eyebrow">Lesson 11 · Interpretation</div>
   <h1>How cells keep repeats silent</h1>
-  <p class="lede">In mouse cells, what stops transposon copies from being read into RNA, and which families switch on when one of those brakes is removed? Silent here means the copy makes little or no RNA. Cells use more than one brake, which brake matters depends on the cell, and so each knockout wakes its own set of families.</p>
+  <p class="lede">Mouse cells hold millions of transposable element (TE) copies quiet so they make little or no RNA. Cells layer several molecular brakes over those repeats rather than relying on one lock. Which brake holds a family down depends on cell type, so removing one brake wakes a specific set of repeat families.</p>
+  <details class="defbox">
+    <summary>Terms defined in this lesson (8)</summary>
+    <dl>
+      <dt>Histone and H3K9me3</dt>
+      <dd>Histones are proteins that spool nuclear DNA. H3K9me3 (three methyl groups on lysine 9 of histone H3) marks silent, tightly packed DNA.</dd>
+      <dt>KRAB zinc-finger proteins</dt>
+      <dd>DNA-binding proteins carrying a Kruppel-associated box (KRAB) domain that recognise specific repeat sequences and recruit silencing machinery.</dd>
+      <dt>KAP1 (TRIM28)</dt>
+      <dd>KRAB-associated protein 1 (also called tripartite motif-containing 28, TRIM28), a scaffold protein that recruits SETDB1 to repeats.</dd>
+      <dt>SETDB1 (ESET) and HUSH</dt>
+      <dd>SET domain bifurcated histone lysine methyltransferase 1 (SETDB1, also called ESET), the enzyme that writes H3K9me3 inside the KAP1 and Human Silencing Hub (HUSH) complexes.</dd>
+      <dt>DNA methylation and DNMTs</dt>
+      <dd>Methyl groups added directly to DNA cytosines by DNA methyltransferase (DNMT) enzymes to lock repeats shut.</dd>
+      <dt>Provirus and ERV</dt>
+      <dd>A provirus is a retrovirus copy integrated into host DNA; an endogenous retrovirus (ERV) is an inherited provirus in the genome.</dd>
+      <dt>piRNAs and Piwi proteins</dt>
+      <dd>Piwi-interacting RNAs (piRNAs) are small RNAs in germ cells that guide Piwi proteins (such as MIWI2) to methylate transposon DNA.</dd>
+      <dt>Chimeric transcript</dt>
+      <dd>An RNA molecule that starts inside a derepressed repeat promoter and splices into exons of a neighbouring host gene.</dd>
+    </dl>
+  </details>
 </header>
+
+<aside class="lnav" id="toc" aria-label="Lesson menu">
+  <button type="button" id="tochide" class="toc-btn" aria-controls="toc" aria-label="Hide contents" title="Hide contents"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2.5" y="4" width="15" height="12" rx="3"/><path d="M7 7.5v5" stroke-linecap="round"/></svg></button>
+  <details>
+    <summary>Contents</summary>
+    <div class="lnav-body">
+      <p class="lnav-h">On this page</p>
+      <ol class="lnav-secs">
+        <li><a href="#brakes">Silencing pathways</a></li>
+        <li><a href="#remove">Remove one brake</a></li>
+        <li><a href="#cells">Why cell type matters</a></li>
+        <li><a href="#means">Reading a knockout's RNA-seq</a></li>
+      </ol>
+      <p class="lnav-h">Lessons</p>
+      <ol class="lnav-lessons"></ol>
+    </div>
+  </details>
+</aside>
 
 <section id="brakes">
   <h2>Silencing pathways</h2>
-  <p>DNA in the nucleus is wrapped around histone proteins. A chemical tag on a histone or on the DNA itself can keep a stretch from being read. The tags that silence transposons come from a chain of proteins.</p>
+  <p>Nuclear DNA wraps around histone proteins. Chemical tags placed on those histones, or directly onto DNA bases, keep a repeat stretch from producing RNA. Five main components deliver and maintain those silencing tags.</p>
   <dl class="brk">
-    <dt>KRAB zinc-finger proteins</dt>
-    <dd>Proteins that each recognise a DNA sequence. "KAP1 is recruited to TEs by Kruppel-associated box zinc fingers, which evolved in tandem with TEs to mediate their silencing" (Griffin et al. 2021; TE, transposable element).</dd>
+    <dt>Kruppel-associated box (KRAB) zinc-finger proteins</dt>
+    <dd>These proteins each recognise a specific DNA sequence. Griffin et al. (2021) explain that "KAP1 is recruited to TEs by Kruppel-associated box zinc fingers, which evolved in tandem with TEs to mediate their silencing".</dd>
     <dt>KAP1</dt>
-    <dd>Also called TRIM28, KAP1 "represses genes by recruiting the histone methyltransferase SETDB1" (Rowe et al. 2010).</dd>
+    <dd>KRAB-associated protein 1 (KAP1, also called tripartite motif-containing 28 or TRIM28) acts as a bridge. Rowe et al. (2010) note that KAP1 "represses genes by recruiting the histone methyltransferase SETDB1".</dd>
     <dt>SETDB1</dt>
-    <dd>SETDB1 writes H3K9me3, three methyl groups on lysine 9 of histone H3, a mark of silent DNA. It "is the catalytic subunit of the KAP1 and HUSH complexes"; HUSH "is recruited via chromodomain interactions with H3K9me3 and also maintains TE silencing" (Griffin et al.).</dd>
+    <dd>The enzyme SETDB1 (also called ESET) writes H3K9me3 (three methyl groups on lysine 9 of histone H3), a mark of silent DNA. It partners with both KAP1 and the Human Silencing Hub (HUSH) complex. Griffin et al. (2021) note that it "is the catalytic subunit of the KAP1 and HUSH complexes" and that HUSH "is recruited via chromodomain interactions with H3K9me3 and also maintains TE silencing".</dd>
     <dt>DNA methylation</dt>
-    <dd>A methyl tag on the DNA's cytosines. It "has an important role in proviral silencing in somatic and germ-lineage cells" (Matsui et al. 2010); a provirus is a retrovirus copy built into the genome, and an ERV is one.</dd>
+    <dd>Cells also attach methyl tags directly to DNA cytosines. Matsui et al. (2010) note that this mark "has an important role in proviral silencing in somatic and germ-lineage cells". A provirus is a retrovirus copy integrated into host DNA. An endogenous retrovirus (ERV) is an inherited provirus.</dd>
     <dt>piRNAs</dt>
-    <dd>Small RNAs made in germ cells. "piRNAs and Piwi proteins have been implicated in transposon control and are linked to transposon methylation in mammals", acting "as specificity determinants of DNA methylation in germ cells" (Aravin et al. 2008).</dd>
+    <dd>Germ cells make small Piwi-interacting RNAs (piRNAs). Aravin et al. (2008) report that "piRNAs and Piwi proteins have been implicated in transposon control and are linked to transposon methylation in mammals", acting "as specificity determinants of DNA methylation in germ cells".</dd>
   </dl>
 </section>
 
 <section id="remove">
   <h2>Remove one brake</h2>
-  <p>Published experiments in mouse cells, each removing one brake and reading which families made RNA. Pick an experiment. Families are named as each paper names them; a family not listed was not reported in that source.</p>
-  <label class="pick"><span class="lab">Experiment</span> <select id="expick" aria-label="Experiment"></select></label>
+  <p>These published mouse experiments each remove one silencing brake and measure which repeat families switch on. Pick an experiment below to lift that layer off the copy. Repeat names match each original paper; a family left off a list did not appear in that study.</p>
+  <div class="controls">
+    <label class="pick"><span class="lab">Experiment</span> <select id="expick" aria-label="Experiment"></select></label>
+    <button type="button" class="reset" id="reset-ex" title="Return to SETDB1 removed in embryonic stem cells">↺ Reset view</button>
+  </div>
   <figure class="ice">
     <div class="icebox"><svg id="layersvg" role="img" aria-label="A transposon copy under its silencing layers, with the removed layer lifted off. The text below names what woke."></svg></div>
     <div class="exread" id="exread" aria-live="polite"></div>
   </figure>
   <noscript><p>This figure needs JavaScript.</p></noscript>
   <ul class="picklist">
-    <li>In embryonic stem cells, SETDB1 is the main brake on ERVs and DNA methylation is not: removing SETDB1 woke 4% to 20% of the copies of ten ERV subfamilies, and removing all three DNA methyltransferases woke no ERV subfamily at that level (Karimi et al. 2011).</li>
-    <li>L1 copies did not respond to either: "L1 elements show no consistent changes in expression or H3K9me3 in either KO line" (Karimi et al.).</li>
-    <li>In tumour cells, SETDB1 still holds ERVs: "Induced TEs were predominantly LTR-type (79–84%), including MMERGLN, MMVL30, and MMERVK10C elements" (Griffin et al., B16 and LLC).</li>
+    <li>In mouse embryonic stem (ES) cells, SETDB1 is the main brake on ERVs rather than DNA methylation. Removing SETDB1 woke 4% to 20% of copies across ten ERV subfamilies. Removing all three DNA methyltransferases woke zero ERV subfamilies at that level (Karimi et al. 2011).</li>
+    <li>Long interspersed nuclear element 1 (LINE-1, or L1) copies stayed quiet in both knockouts (KOs). Karimi et al. (2011) report: "L1 elements show no consistent changes in expression or H3K9me3 in either KO line".</li>
+    <li>In mouse tumour cells, SETDB1 still holds long terminal repeat (LTR) elements silent. In B16 melanoma and Lewis lung carcinoma (LLC), Griffin et al. (2021) found that "Induced TEs were predominantly LTR-type (79–84%), including MMERGLN, MMVL30, and MMERVK10C elements".</li>
   </ul>
 </section>
 
 <section id="cells">
   <h2>Why cell type matters</h2>
   <ol class="fixlist">
-    <li>Embryonic stem cells and the early embryo: a pathway "involving KAP1 and ESET/ESET-mediated H3K9me3 is required for proviral silencing during the period early in embryogenesis when DNA methylation is dynamically reprogrammed" (Matsui et al.; ESET is another name for SETDB1).</li>
-    <li>Body cells: "DNA methylation may be critical for silencing of these ERVs in somatic cells and at specific stages in germline development" (Karimi et al., citing Walsh et al. 1998, whose title reads "Transcription of IAP endogenous retroviruses is constrained by cytosine methylation").</li>
-    <li>The male germline: removing the piRNA protein MIWI2 caused "inappropriate activation of transposable elements" and loss of germ cells (Carmell et al. 2007).</li>
-    <li>Tumour lines: in B16 melanoma and Lewis lung carcinoma (LLC), SETDB1 keeps "hundreds of TE insertions" silent, and works with different partners: "Trim28 scored selectively in B16, and HUSH members ... scored preferentially in LLC" (Griffin et al.).</li>
+    <li>In ES cells and early embryos, DNA methylation gets erased and rewritten. Matsui et al. (2010) showed that a pathway "involving KAP1 and ESET/ESET-mediated H3K9me3 is required for proviral silencing during the period early in embryogenesis when DNA methylation is dynamically reprogrammed" (ESET is an earlier name for SETDB1).</li>
+    <li>In adult body cells, DNA methylation takes on a larger role for intracisternal A-particle (IAP) and other ERVs. Karimi et al. (2011) note that "DNA methylation may be critical for silencing of these ERVs in somatic cells and at specific stages in germline development". They cite Walsh et al. (1998), whose title reads "Transcription of IAP endogenous retroviruses is constrained by cytosine methylation".</li>
+    <li>In the male germline, the piRNA pathway guards developing sperm cells. Removing the Piwi protein MIWI2 caused "inappropriate activation of transposable elements" and progressive loss of germ cells (Carmell et al. 2007).</li>
+    <li>Even tumour lines pair SETDB1 with different partners. In B16 melanoma and LLC cells, SETDB1 keeps "hundreds of TE insertions" silent, yet "Trim28 scored selectively in B16, and HUSH members ... scored preferentially in LLC" (Griffin et al. 2021).</li>
   </ol>
 </section>
 
 <section id="means">
   <h2>Reading a knockout's RNA-seq</h2>
   <ol class="fixlist">
-    <li>Expect ERVs, not L1, after losing SETDB1 or KAP1. The families that rise tell you which brake was holding them; a rise in L1 after SETDB1 loss would be unexpected from these studies.</li>
-    <li>Expect few copies of each family to wake. 4% to 20% of copies, in the ES cell experiment above: a subfamily's fold change averages the woken copies with many still silent ones (<a href="copies.html">One copy or all copies</a>).</li>
-    <li>Check for genes switched on by the woken copies. In SETDB1-knockout ES cells, "~15% of up-regulated genes are induced in association with de-repression of promoter proximal ERVs, half in the context of 'chimaeric' transcripts that initiate within these retroelements and splice to genic exons" (Karimi et al.). Those reads cover both the ERV and the gene (<a href="passenger.html">Read-through or own promoter</a>; <a href="antigens.html">Antigens and chimeric RNA</a>).</li>
-    <li>Use names your source can be matched to. Papers write GLN or MMERGLN, ERVK10C or MMERVK10C, IAP-d or IAPE-z; the mm10 table has its own names (<a href="names.html">Class, family, subfamily</a>). Match by name before you compare your list with theirs.</li>
+    <li>Expect ERVs rather than L1 copies after losing SETDB1 or KAP1. The families that wake tell you which brake was holding them. A strong L1 surge after SETDB1 loss would run against these mouse studies.</li>
+    <li>Expect only a slice of copies in each family to wake. In the ES cell knockout above, 4% to 20% of copies switched on. A subfamily fold change averages those active copies with many silent ones (<a href="copies.html">One copy or all copies</a>).</li>
+    <li>Watch for host genes switched on by nearby repeats. In SETDB1-knockout ES cells, "~15% of up-regulated genes are induced in association with de-repression of promoter proximal ERVs, half in the context of 'chimaeric' transcripts that initiate within these retroelements and splice to genic exons" (Karimi et al. 2011). Reads from those transcripts span both the ERV and the host gene (<a href="passenger.html">Read-through or own promoter</a>; <a href="antigens.html">Antigens and chimeric RNA</a>).</li>
+    <li>Match repeat names carefully before comparing your list against a paper. Papers write GLN or MMERGLN, ERVK10C or MMERVK10C, and IAP-d or IAPE-z. The mouse mm10 RepeatMasker table uses its own exact labels (<a href="names.html">Class, family, subfamily</a>).</li>
   </ol>
 </section>
 
 <footer>
-  <div class="sources" id="sources">
-    <div>Rowe HM, Jakobsson J, Mesnard D, et al. (2010) KAP1 controls endogenous retroviruses in embryonic stem cells. Nature 463:237–240. <a href="https://doi.org/10.1038/nature08674">doi:10.1038/nature08674</a> (quoted from the abstract, <a href="https://pubmed.ncbi.nlm.nih.gov/20075919/">PubMed 20075919</a>).</div>
-    <div>Matsui T, Leung D, Miyashita H, et al. (2010) Proviral silencing in embryonic stem cells requires the histone methyltransferase ESET. Nature 464:927–931. <a href="https://doi.org/10.1038/nature08858">doi:10.1038/nature08858</a> (quoted from the abstract, <a href="https://pubmed.ncbi.nlm.nih.gov/20164836/">PubMed 20164836</a>).</div>
-    <div>Karimi MM, Goyal P, Maksakova IA, et al. (2011) DNA methylation and SETDB1/H3K9me3 regulate predominantly distinct sets of genes, retroelements, and chimeric transcripts in mESCs. Cell Stem Cell 8:676–687. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3857791/">PMC3857791</a>.</div>
-    <div>Walsh CP, Chaillet JR, Bestor TH (1998) Transcription of IAP endogenous retroviruses is constrained by cytosine methylation. Nat Genet 20:116–117. <a href="https://doi.org/10.1038/2413">doi:10.1038/2413</a> (cited through Karimi et al.).</div>
-    <div>Griffin GK, Wu J, Iracheta-Vellve A, et al. (2021) Epigenetic silencing by SETDB1 suppresses tumour intrinsic immunogenicity. Nature 595:309–314. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9166167/">PMC9166167</a>.</div>
-    <div>Aravin AA, Sachidanandam R, Bourc'his D, et al. (2008) A piRNA pathway primed by individual transposons is linked to de novo DNA methylation in mice. Mol Cell 31:785–799. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC2730041/">PMC2730041</a>.</div>
-    <div>Carmell MA, Girard A, van de Kant HJ, et al. (2007) MIWI2 is essential for spermatogenesis and repression of transposons in the mouse male germline. Dev Cell 12:503–514. <a href="https://doi.org/10.1016/j.devcel.2007.03.001">doi:10.1016/j.devcel.2007.03.001</a> (quoted from the abstract, <a href="https://pubmed.ncbi.nlm.nih.gov/17395546/">PubMed 17395546</a>).</div>
-  </div>
+  <details class="refs" id="refs">
+    <summary><span class="show">Show data sources and references</span><span class="hide">Hide data sources and references</span></summary>
+    <div class="sources" id="sources">
+      <div>Rowe HM, Jakobsson J, Mesnard D, et al. (2010) KAP1 controls endogenous retroviruses in embryonic stem cells. Nature 463:237–240. <a href="https://doi.org/10.1038/nature08674">doi:10.1038/nature08674</a> (quoted from the abstract, <a href="https://pubmed.ncbi.nlm.nih.gov/20075919/">PubMed 20075919</a>).</div>
+      <div>Matsui T, Leung D, Miyashita H, et al. (2010) Proviral silencing in embryonic stem cells requires the histone methyltransferase ESET. Nature 464:927–931. <a href="https://doi.org/10.1038/nature08858">doi:10.1038/nature08858</a> (quoted from the abstract, <a href="https://pubmed.ncbi.nlm.nih.gov/20164836/">PubMed 20164836</a>).</div>
+      <div>Karimi MM, Goyal P, Maksakova IA, et al. (2011) DNA methylation and SETDB1/H3K9me3 regulate predominantly distinct sets of genes, retroelements, and chimeric transcripts in mESCs. Cell Stem Cell 8:676–687. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3857791/">PMC3857791</a>.</div>
+      <div>Walsh CP, Chaillet JR, Bestor TH (1998) Transcription of IAP endogenous retroviruses is constrained by cytosine methylation. Nat Genet 20:116–117. <a href="https://doi.org/10.1038/2413">doi:10.1038/2413</a> (cited through Karimi et al.).</div>
+      <div>Griffin GK, Wu J, Iracheta-Vellve A, et al. (2021) Epigenetic silencing by SETDB1 suppresses tumour intrinsic immunogenicity. Nature 595:309–314. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9166167/">PMC9166167</a>.</div>
+      <div>Aravin AA, Sachidanandam R, Bourc'his D, et al. (2008) A piRNA pathway primed by individual transposons is linked to de novo DNA methylation in mice. Mol Cell 31:785–799. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC2730041/">PMC2730041</a>.</div>
+      <div>Carmell MA, Girard A, van de Kant HJ, et al. (2007) MIWI2 is essential for spermatogenesis and repression of transposons in the mouse male germline. Dev Cell 12:503–514. <a href="https://doi.org/10.1016/j.devcel.2007.03.001">doi:10.1016/j.devcel.2007.03.001</a> (quoted from the abstract, <a href="https://pubmed.ncbi.nlm.nih.gov/17395546/">PubMed 17395546</a>).</div>
+    </div>
+  </details>
   <div>Made by Samuel Ahuno. Colours: Okabe-Ito palette, colour-blind safe.</div>
 </footer>
 

@@ -71,7 +71,7 @@
         {
           short: '4. Host gene switched on',
           title: 'Step 4 of 4 · The chimeric mRNA switches on the host protein or oncogene',
-          body: 'When the gene\'s start codon sits in exon 1 or later, the repeat supplies a new 5′ untranslated region while the cell translates the normal full-length host protein — switching on genes that should have been off (onco-exaptation in tumours).',
+          body: 'When the gene\'s start codon sits in exon 1 or later, the repeat supplies a new 5′ untranslated region while the cell translates the normal full-length host protein, switching on genes that should stay off (onco-exaptation in tumours).',
           quote: 'Across 7,769 TCGA tumours in 15 cancer types, Jang et al. found "129 TE cryptic promoter activation events involving 106 oncogenes across 3,864 tumors", enriched for LTRs; for AluJb-LIN28B, "the genetic deletion of the TE eliminated oncogene expression."',
           src: 'Jang et al. 2019; Babaian and Mager 2016'
         }
@@ -166,7 +166,7 @@
 
   function drawRoute() {
     var svg = $('routesvg');
-    var W = Math.min(620, Math.max(264, svg.parentNode.clientWidth - 22));
+    var W = Math.min(820, Math.max(264, svg.parentNode.clientWidth - 22));
     var H = S.route === 'chimeric' ? 236 : 224;
     svg.textContent = '';
     svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
@@ -297,7 +297,7 @@
 
   function drawFunnel() {
     var svg = $('pepsvg');
-    var W = Math.min(620, Math.max(264, svg.parentNode.clientWidth - 22));
+    var W = Math.min(820, Math.max(264, svg.parentNode.clientWidth - 22));
     var compact = W < 470;
     var rowH = compact ? 52 : 42;
     var H = 12 + STAGES.length * rowH;
@@ -379,6 +379,8 @@
   });
   $('stepPrev').addEventListener('click', function () { if (S.step > 1) { S.step -= 1; drawRoute(); } });
   $('stepNext').addEventListener('click', function () { if (S.step < 4) { S.step += 1; drawRoute(); } });
+  var rRoute = $('reset-route');
+  if (rRoute) rRoute.addEventListener('click', function () { S.route = 'antigen'; S.step = 1; drawRoute(); });
 
   document.querySelectorAll('[data-line-btn]').forEach(function (b) {
     b.addEventListener('click', function () {
@@ -386,6 +388,8 @@
       drawFunnel();
     });
   });
+  var rFunnel = $('reset-funnel');
+  if (rFunnel) rFunnel.addEventListener('click', function () { S.line = 'both'; S.stage = 'mhci'; drawFunnel(); });
 
   var rt;
   window.addEventListener('resize', function () {

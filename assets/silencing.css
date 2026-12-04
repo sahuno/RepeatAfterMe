@@ -1,14 +1,14 @@
 /* Repeat After Me: "What keeps copies silent" lesson. Builds on site.css, names.css and multimap.css. */
 :root { --woke: #D55E00; }
-dl.brk { margin: 0; display: grid; grid-template-columns: 1fr; gap: 4px 16px; max-width: 72ch; }
+dl.brk { margin: 0; display: grid; grid-template-columns: 1fr; gap: 4px 16px; }
 @media (min-width: 720px) { dl.brk { grid-template-columns: 11rem 1fr; } }
 dl.brk dt { font-family: var(--display); font-weight: 700; font-size: 0.95rem; padding-top: 8px; }
 dl.brk dd { margin: 0; padding: 0 0 8px; border-bottom: 1px solid var(--rule); }
 @media (min-width: 720px) { dl.brk dd { padding-top: 8px; } dl.brk dt { border-bottom: 1px solid var(--rule); } }
 
-label.pick { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+label.pick { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; min-width: 0; max-width: 100%; }
 label.pick .lab { font-family: var(--display); font-size: 0.76rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
-label.pick select { font: 0.9rem var(--body); padding: 4px 6px; max-width: 100%; background: var(--surface); color: var(--ink); border: 1px solid var(--rule); border-radius: 6px; }
+label.pick select { font: 0.9rem var(--body); padding: 4px 6px; min-width: 0; max-width: 100%; background: var(--surface); color: var(--ink); border: 1px solid var(--rule); border-radius: 6px; }
 
 svg#layersvg { display: block; max-width: 100%; }
 svg#layersvg text { font-family: var(--mono); font-size: 10px; fill: var(--muted); }
@@ -27,7 +27,7 @@ svg#layersvg rect.band.off { fill: none; stroke-dasharray: 4 3; }
 svg#layersvg path.rna { fill: none; stroke: var(--woke); stroke-width: 2; }
 svg#layersvg path.rna.faint { opacity: 0.35; }
 
-.exread { display: flex; flex-direction: column; gap: 6px; max-width: 70ch; }
+.exread { display: flex; flex-direction: column; gap: 6px; }
 .exread p { margin: 0; }
 .exread .cell { font-family: var(--display); font-weight: 700; }
 .exread .k { font-family: var(--display); font-size: 0.74rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
