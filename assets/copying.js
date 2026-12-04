@@ -82,6 +82,8 @@
   D.subs.forEach(function (s) { var o = document.createElement('option'); o.value = s.name; o.textContent = s.name + ' (' + s.label + ')'; sel.appendChild(o); });
   sel.value = S.sub;
   sel.addEventListener('change', function () { S.sub = sel.value; draw(); });
+  var rst = $('reset');
+  if (rst) rst.addEventListener('click', function () { S.sub = 'L1Md_T'; sel.value = S.sub; draw(); });
   var rt; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(draw, 120); });
   window.Copying = { state: S, readout: readout, set: function (o) { Object.keys(o).forEach(function (k) { S[k] = o[k]; }); sel.value = S.sub; draw(); return readout(); } };
   drawYoung(); draw();

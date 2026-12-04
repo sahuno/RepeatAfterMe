@@ -3,7 +3,7 @@
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --human: #56a8e0; } }
 :root[data-theme="dark"] { --human: #56a8e0; }
 
-.zstats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; max-width: 640px; }
+.zstats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
 .zstat { background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 10px 12px; }
 .zstat .k { font-family: var(--display); font-size: 0.74rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
 .zstat .v { font-family: var(--mono); font-size: 1.25rem; font-weight: 600; }
@@ -41,7 +41,7 @@
 ul.marks { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 0.88rem; color: var(--ink-2); }
 .zlegend i.young { background: var(--ink); } .zlegend i.mouse { background: var(--mouse); opacity: 0.45; } .zlegend i.human { background: var(--human); opacity: 0.45; }
 
-table.mut { border-collapse: collapse; font-size: 0.92rem; max-width: 560px; width: 100%; }
+table.mut { border-collapse: collapse; font-size: 0.92rem; width: 100%; }
 table.mut td { padding: 4px 10px 4px 0; border-bottom: 1px solid var(--rule); }
 table.mut td.n { font-family: var(--mono); text-align: right; width: 3rem; }
 table.mut td.b { width: 55%; }

@@ -103,6 +103,8 @@
     var b = ev.target.closest('.zrow');
     if (b) { S.pick = b.getAttribute('data-label'); draw(); panel.scrollIntoView({ block: 'nearest' }); }
   });
+  var rst = document.getElementById('reset');
+  if (rst) rst.addEventListener('click', function () { S.pick = 'LTR/ERVK'; draw(); });
   var st = stats();
   document.querySelectorAll('[data-stat]').forEach(function (el) {
     var k = el.getAttribute('data-stat').split('.');
